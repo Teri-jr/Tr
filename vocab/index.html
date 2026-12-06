@@ -1649,9 +1649,20 @@ function srsGrade(w, grade) {
 }
 
 // due: 今日の復習 / learn: 学習中 / done: 定着 / new: 未学習
-// 苦手: 一度覚えたのに忘れた / 何度か間違えて伸び率が下がった / 今やり直し中
+// 苦手: 一度覚えたのに忘れた / 何度か間違えて伸び率が下がった / 今やり直し中 / 赤シートで線を引いた
 const isWeakRec = r => !!r && (r.lapses > 0 || r.ease < EASE_START || (r.ivl === 0 && r.reps > 0));
-const isWeak = w => isWeakRec(srsDb()[wordKey(w)]);
+// 赤シートの線（問題側・答え側・どのモードでも）が引いてある単語のキー
+function markedKeys() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(`vocabTest.marks.${subject.id}`)); } catch { /* 読めなければ空 */ }
+  if (Array.isArray(raw)) return new Set(raw);
+  return new Set(raw ? Object.values(raw).flat() : []);
+}
+// 単語ごとに localStorage を読まないよう、記録と線をまとめて読んだ判定関数を返す
+function weakTest() {
+  const db = srsDb(), marked = markedKeys();
+  return w => isWeakRec(db[wordKey(w)]) || marked.has(wordKey(w));
+}
 
 function srsStatus(w, t = today()) {
   const r = srsDb()[wordKey(w)];
@@ -1887,7 +1898,7 @@ function rangePool() {
 // 「苦手だけ」のときは苦手な単語だけ（両方選ぶと両方に当てはまる単語だけ）
 const selectedPool = () => rangePool()
   .filter(w => !$('dueOnlyChk').checked || srsStatus(w) === 'due')
-  .filter(w => !$('weakOnlyChk').checked || isWeak(w));
+  .filter($('weakOnlyChk').checked ? weakTest() : () => true);
 
 $('allCountChk').addEventListener('change', () => updateSetup());
 $('spanFrom').addEventListener('input', () => updateSetup());
@@ -1977,7 +1988,7 @@ function updateSetup() {
     card: 'カードめくりの結果は記録して、復習日が来た単語から出します。',
     sheet: '赤シートは記録しません。',
   }[study];
-  $('weakOnlyLabel').textContent = `苦手だけ（${rangePool().filter(isWeak).length}）`;
+  $('weakOnlyLabel').textContent = `苦手だけ（${rangePool().filter(weakTest()).length}）`;
   if (!pool.length && $('weakOnlyChk').checked) srsNote = $('dueOnlyChk').checked ? 'この範囲に、今日の復習で苦手な単語はありません。' : 'この範囲に苦手な単語はありません。';
   else if (!pool.length && $('dueOnlyChk').checked) srsNote = 'この範囲に今日の復習はありません。';
   $('srsNote').textContent = srsNote;
@@ -3055,7 +3066,7 @@ $('sfxChk').addEventListener('change', e => {
 
 // ---------- バージョン・変更履歴 ----------
 // 変更するたびに APP_VERSION と changelog.json の先頭を同じ番号にする
-const APP_VERSION = '3.14';
+const APP_VERSION = '3.15';
 const versionNum = v => String(v).split('.').map(Number);
 const isNewer = (a, b) => {
   const x = versionNum(a), y = versionNum(b);
