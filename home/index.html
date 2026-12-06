@@ -1345,6 +1345,8 @@ body.night.noglow #stage{background-image:none}
 body:not(.portrait) #railView.rr-swap #rvSL{order:2}body:not(.portrait) #railView.rr-swap #rvTodo{order:3}body:not(.portrait) #railView.rr-swap .rv-r>*{order:0}body:not(.portrait) #railView.rr-swap #rvBoard{order:1}
 #railView.rr-notodo #rvTodo{display:none}#railView.rr-nosl #rvSL{display:none}#railView.rr-nosl .rv-todo{max-height:none}
 .rv-cd.one{grid-template-columns:minmax(0,1fr)!important}.rv-cd.one>div{padding:0!important;border-left:0!important}
+body:not(.portrait):not(.newl):not(.editing) #colC>#clockTile{min-height:58%}
+body:not(.portrait):not(.newl):not(.editing) #colC>[data-tile="studyline"]{flex:0 1 auto;min-height:0;overflow:hidden}
 </style>
 </head>
 <body>
@@ -1403,7 +1405,7 @@ body:not(.portrait) #railView.rr-swap #rvSL{order:2}body:not(.portrait) #railVie
 
 <script>
 'use strict';
-const APP_VERSION = '2.37.3'; // 変えたら changelog.json の先頭も同じ番号にする
+const APP_VERSION = '2.37.4'; // 変えたら changelog.json の先頭も同じ番号にする
 
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
@@ -2075,11 +2077,12 @@ class RollDigits {
     const mkc = t => { const e = document.createElement('span'); e.className = 'rci'; e.textContent = t; return e; };
     const plain = () => { clearTimeout(sl._tm); if (sl._anim) sl._anim.forEach(x => x.cancel()); sl._anim = null; sl.className = 'rcs'; sl.textContent = ''; sl.appendChild(mkc(b)); };
     if ((kind !== 'push' && kind !== 'blur' && kind !== 'flap') || !sl.animate) { plain(); return; }
+    const q = sl.closest('.sec') ? .4 : 1; // 秒は毎秒変わるので、短く動かす(途中の形が長く見えないように)
     if (kind === 'flap') { // パタパタ(箱のない時計用):上半分は新しい数字がすぐ見え、古い上半分が手前に倒れ、新しい下半分が落ちてくる
       const half = (t, top) => { const e = mkc(t); e.style.cssText += `;position:absolute;left:0;top:0;clip-path:inset(${top ? '0 0 50% 0' : '50% 0 0 0'});transform-origin:50% 50%`; return e; };
       const base = mkc(b); base.style.clipPath = 'inset(0 0 50% 0)';
       const oB = half(a, false), oT = half(a, true), nB = half(b, false); sl.append(base, oB, oT, nB);
-      const D = 380, h = D * .45;
+      const D = 380 * q, h = D * .45;
       const a1 = oT.animate([{ transform: 'scaleY(1)', opacity: 1 }, { transform: 'scaleY(0)', opacity: .55 }], { duration: h, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' });
       const a2 = nB.animate([{ transform: 'scaleY(0)', easing: 'cubic-bezier(.45,0,1,1)' }, { transform: 'scaleY(1)', offset: .72, easing: 'ease-out' }, { transform: 'scaleY(.92)', offset: .86, easing: 'ease-in' }, { transform: 'scaleY(1)' }], { duration: D - h, delay: h, fill: 'both' });
       const a3 = oB.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: h + (D - h) * .7, fill: 'forwards' });
@@ -2088,13 +2091,13 @@ class RollDigits {
     }
     if (kind === 'push') {
       sl.classList.add('push'); const col = document.createElement('span'); col.style.display = 'block'; col.append(mkc(a), mkc(b)); sl.appendChild(col);
-      const an = col.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-50%)' }], { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
-      sl._anim = [an]; an.onfinish = () => { if (sl._anim && sl._anim[0] === an) plain(); }; sl._tm = setTimeout(() => { if (sl._anim && sl._anim[0] === an) plain(); }, 650); // 終了イベントが来なくても、必ず片付ける
+      const an = col.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-50%)' }], { duration: 550 * q, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+      sl._anim = [an]; an.onfinish = () => { if (sl._anim && sl._anim[0] === an) plain(); }; sl._tm = setTimeout(() => { if (sl._anim && sl._anim[0] === an) plain(); }, 650 * q); // 終了イベントが来なくても、必ず片付ける
     } else {
       const o = mkc(a), n = mkc(b); o.style.cssText += ';position:absolute;left:0;top:0'; sl.append(n, o);
-      const a1 = o.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' }, { opacity: 0, filter: 'blur(10px)', transform: 'translateY(-18px)' }], { duration: 500, easing: 'ease', fill: 'forwards' });
-      const a2 = n.animate([{ opacity: 0, filter: 'blur(10px)', transform: 'translateY(18px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' }], { duration: 700, delay: 150, easing: 'ease', fill: 'both' });
-      sl._anim = [a1, a2]; a2.onfinish = () => { if (sl._anim && sl._anim[1] === a2) plain(); }; sl._tm = setTimeout(() => { if (sl._anim && sl._anim[1] === a2) plain(); }, 950);
+      const a1 = o.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' }, { opacity: 0, filter: 'blur(10px)', transform: 'translateY(-18px)' }], { duration: 500 * q, easing: 'ease', fill: 'forwards' });
+      const a2 = n.animate([{ opacity: 0, filter: 'blur(10px)', transform: 'translateY(18px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' }], { duration: 700 * q, delay: 150 * q, easing: 'ease', fill: 'both' });
+      sl._anim = [a1, a2]; a2.onfinish = () => { if (sl._anim && sl._anim[1] === a2) plain(); }; sl._tm = setTimeout(() => { if (sl._anim && sl._anim[1] === a2) plain(); }, 950 * q);
     }
   }
 }
@@ -2996,13 +2999,14 @@ $('pgInd').addEventListener('click', e => { e.stopPropagation(); stripGo(stripPa
 function markOver() { for (const id of Object.values(SIDES)) { const c = $(id); c.classList.toggle('over', c.scrollHeight > c.clientHeight + 2 && c.scrollTop + c.clientHeight < c.scrollHeight - 2); } }
 for (const id of Object.values(SIDES)) $(id).addEventListener('scroll', markOver, { passive: true });
 // 時計の大きさを、置いた場所の広さに合わせる
+if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitClock)).observe($('clockTile')); // 枠の大きさが変わったら(StudyLine が走り出して下の枠が伸びたときなど)、時計の大きさも合わせ直す
 function fitClock() {
   const el = $('clockTile'); if (!el.isConnected || !el.parentNode || el.parentNode.id === 'pool') return;
   const w = el.clientWidth, h = document.body.classList.contains('portrait') ? 9999 : el.clientHeight;
   const full = !!el.closest('#full'), nl = document.body.classList.contains('newl') && !full, res = $('rmap').parentNode === el ? 200 : 150;
   const f = Math.max(54, Math.min(full ? 560 : nl ? 250 : 220, (w - 50) / (secOn() ? 3.1 : 2.6), (h - res) / 0.92));
   $('clock').style.fontSize = f + 'px';
-  const sec = $('clock').querySelector('.sec'); if (sec) sec.style.fontSize = (f * .2) + 'px';
+  const sec = $('clock').querySelector('.sec'); if (sec) sec.style.fontSize = Math.max(16, f * .2) + 'px';
 }
 function renderTiles() {
   document.querySelectorAll('#page [data-tile], #full [data-tile]').forEach(el => {
