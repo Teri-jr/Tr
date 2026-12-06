@@ -1345,8 +1345,9 @@ body.night.noglow #stage{background-image:none}
 body:not(.portrait) #railView.rr-swap #rvSL{order:2}body:not(.portrait) #railView.rr-swap #rvTodo{order:3}body:not(.portrait) #railView.rr-swap .rv-r>*{order:0}body:not(.portrait) #railView.rr-swap #rvBoard{order:1}
 #railView.rr-notodo #rvTodo{display:none}#railView.rr-nosl #rvSL{display:none}#railView.rr-nosl .rv-todo{max-height:none}
 .rv-cd.one{grid-template-columns:minmax(0,1fr)!important}.rv-cd.one>div{padding:0!important;border-left:0!important}
-body:not(.portrait):not(.newl):not(.editing) #colC>#clockTile{min-height:58%}
-body:not(.portrait):not(.newl):not(.editing) #colC>[data-tile="studyline"]{flex:0 1 auto;min-height:0;overflow:hidden}
+body:not(.portrait):not(.newl):not(.editing) #colC>#clockTile{min-height:42%}
+body:not(.portrait):not(.newl):not(.editing) #colC>[data-tile="studyline"]{flex:0 1 auto;min-height:150px;overflow:hidden}
+body:not(.portrait):not(.newl):not(.editing) #colC>.tile:not(#clockTile){flex-shrink:1;min-height:120px;overflow:hidden} /* 真ん中の列:時計は4割を保ち、ほかのタイル(タイマー・StudyLine など)は、入りきらない分だけ下を隠して必ず見出しと中身の上は見せる */
 </style>
 </head>
 <body>
@@ -1405,7 +1406,7 @@ body:not(.portrait):not(.newl):not(.editing) #colC>[data-tile="studyline"]{flex:
 
 <script>
 'use strict';
-const APP_VERSION = '2.37.4'; // 変えたら changelog.json の先頭も同じ番号にする
+const APP_VERSION = '2.37.5'; // 変えたら changelog.json の先頭も同じ番号にする
 
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
