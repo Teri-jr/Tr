@@ -995,8 +995,6 @@ html.ui-apple #toast { border-radius: 999px; background: rgba(30, 30, 32, 0.9); 
   html.ui-x[data-ap="today"] #sideCard { display: none; }
   html.ui-x[data-ap="goal"] .side-tabs { display: none; }
   html.ui-x[data-ap="stats"] .side-tabs [data-side="goal"] { display: none; }
-  html.ui-x[data-ap="stats"] .side-tabs [data-side="transit"] { display: none; }
-  html.ui-x[data-ap="transit"] .side-tabs { display: none; }
   html.ui-x #sideCard { background: transparent; padding: 0; }
   html.ui-apple #sideCard .side-panel { background: var(--panel); border-radius: 22px; padding: 16px; }
 }
@@ -1582,76 +1580,7 @@ html.ui-m3 #clockFull .cf-time { font-weight: 400; letter-spacing: -0.02em; }
 html.ui-m3 #clockFull .cf-sec { color: #938f99; }
 html.ui-m3 #clockFull .cf-date { color: #cac4d0; font-weight: 400; }
 html.ui-m3 #clockFull .cf-hint { color: #49454f; }
-
-/* ================= 乗換 ================= */
-.tr-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--late); margin-left: 4px; vertical-align: top; }
-.tr-dot[hidden] { display: none !important; }
-#apTabs .tr-dot { position: absolute; top: 6px; left: calc(50% + 8px); margin: 0; }
-#trBody h2 { display: flex; align-items: center; gap: 8px; }
-.tr-modes { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 10px; }
-.tr-modes button { min-height: 36px; padding: 0 10px; font-size: 13.5px; border-radius: 999px; }
-.tr-modes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 700; }
-.tr-routes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.tr-routes button { min-height: 36px; font-size: 14px; border-radius: 999px; }
-.tr-routes button[aria-pressed="true"] { background: var(--running-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
-.tr-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; background: var(--panel-2); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
-.tr-sum b { font-size: 17px; }
-.tr-sum .arw { color: var(--sub); }
-.tr-sum .lv { font-size: 20px; }
-.tr-sum.late .lv { color: var(--late); }
-.tr-tl { list-style: none; margin: 0; padding: 0; position: relative; }
-.tr-tl li { position: relative; padding: 0 0 14px 30px; }
-.tr-tl li::before { content: ""; position: absolute; left: 9px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); box-sizing: border-box; z-index: 1; }
-.tr-tl li::after { content: ""; position: absolute; left: 13.5px; top: 14px; bottom: -4px; width: 3px; background: var(--line); }
-.tr-tl li:last-child::after { content: none; }
-.tr-tl li.ride::after { background: var(--accent); }
-.tr-tl li.home::before { border-color: var(--sub); }
-.tr-tl li.xfer::before { border-radius: 3px; width: 14px; height: 14px; left: 8px; border-color: var(--tc, var(--sub)); background: var(--tc, var(--sub)); }
-.tr-tl li.end::before { background: var(--accent); }
-.tr-tl .tm { font-size: 19px; font-weight: 800; margin-right: 6px; }
-.tr-tl .lb { font-weight: 700; }
-.tr-tl .sm { display: block; font-size: 13px; color: var(--sub); margin-top: 2px; }
-.tr-type { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--panel-2); margin-left: 4px; }
-.tr-m { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 14px; background: color-mix(in srgb, var(--tc) 16%, transparent); color: var(--tc); }
-.tr-alt { display: block; font-size: 12.5px; color: var(--sub); margin-top: 4px; }
-.tr-alt i { font-style: normal; font-weight: 700; color: var(--tc); }
-.cat-tight { --tc: #d92d20; } .cat-mid { --tc: #c48a00; } .cat-ok { --tc: #13804b; }
-@media (prefers-color-scheme: dark) { .cat-tight { --tc: #ff6b5e; } .cat-mid { --tc: #f5c242; } .cat-ok { --tc: #3ccf8e; } }
-.tr-nav { display: flex; gap: 6px; margin: 4px 0 8px; }
-.tr-nav button { flex: 1; min-width: 0; font-size: 14px; }
-.tr-go { width: 100%; }
-.tr-trip { border: 2px solid var(--accent); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
-.tr-ask { background: var(--running-bg); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-.tr-ask b { display: block; margin-bottom: 8px; }
-.tr-ask .btnrow { margin-top: 0; }
-.tr-ask button { flex: 1; font-weight: 800; }
-.tr-ask button.cat-ok, .tr-ask button.cat-mid, .tr-ask button.cat-tight { color: var(--tc); border-color: var(--tc); }
-.tr-man { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 6px; }
-.tr-man summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--sub); cursor: pointer; }
-.tr-man h3 { font-size: 13px; color: var(--sub); margin: 10px 0 4px; }
-.tr-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
-.tr-item span { flex: 1; min-width: 0; }
-.tr-item small { display: block; color: var(--sub); font-size: 12.5px; }
-.tr-item button { min-height: 36px; font-size: 13.5px; }
-.tr-ed label { margin-top: 10px; }
-.tr-ed textarea { min-height: 120px; font-variant-numeric: tabular-nums; }
-.tr-leg { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 12px; margin-top: 10px; }
-.tr-leg h4 { margin: 8px 0 0; font-size: 14px; }
-.tr-rides { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
-.tr-rides label { margin: 4px 0 0; font-size: 12px; }
-.tr-rides input { min-height: 40px; }
-.tr-needs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tr-needs label { margin: 6px 0 2px; }
-.tr-hist { font-size: 13px; margin-top: 8px; }
-.tr-hist div { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
-.tr-hist .r { font-weight: 800; color: var(--tc); min-width: 2.5em; }
-.tr-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin: 6px 0; background: var(--line); }
-.tr-bar i { display: block; background: var(--tc); }
-html.ui-m3[data-ap="transit"] #apAdd { display: none !important; }
-.tr-empty { font-size: 14px; color: var(--sub); line-height: 1.7; }
-html.ui-x #transitPanel.side-panel { padding-bottom: 20px; }
 </style>
-<script src="transit.js"></script>
 <script>
 // 画面の見た目(Apple風)を、描く前に決めておく(一瞬いつもの見た目が出ないように)。?ui=apple / ?ui=classic で切り替えも残す
 // ui-x = いつもの以外(タブ・⋯ メニューなどの並びは共通) / ui-apple・ui-m3 = 色と形
@@ -1686,7 +1615,6 @@ try { const t = JSON.parse(localStorage.getItem('ttable:m3Timer')); document.doc
     <button type="button" role="tab" data-ap="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 20v-7M10 20V5M15 20v-10M20 20V8"/></svg>記録</button>
     <button type="button" role="tab" data-ap="pomo" class="ap-wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 3h5M12 3v3"/></svg>ポモドーロ</button>
     <button type="button" role="tab" data-ap="score" class="ap-wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h6.5M9 16.5h6.5"/></svg>点数</button>
-    <button type="button" role="tab" data-ap="transit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 10.5h12M9 20l1.5-3.5M15 20l-1.5-3.5"/><circle cx="9.5" cy="13.5" r=".6" fill="currentColor"/><circle cx="14.5" cy="13.5" r=".6" fill="currentColor"/></svg>乗換<i class="dot tr-dot" hidden></i></button>
     <button type="button" role="tab" data-ap="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3.14 3.14"/><circle cx="12" cy="12" r="5.6" stroke-width="2.2"/><circle cx="12" cy="12" r="2" stroke-width="2"/></svg>設定<i class="dot" id="apSetDot" hidden></i></button>
   </nav>
   <span class="ap-sp"></span>
@@ -1836,7 +1764,6 @@ try { const t = JSON.parse(localStorage.getItem('ttable:m3Timer')); document.doc
         <button type="button" role="tab" data-side="stats"><span class="st-c">📊 記録</span><span class="st-a">勉強時間</span></button>
         <button type="button" role="tab" data-side="pomo"><span class="st-c">🍅 ポモ</span><span class="st-a">ポモドーロ</span></button>
         <button type="button" role="tab" data-side="score"><span class="st-c">📝 点数</span><span class="st-a">模試の点数</span></button>
-        <button type="button" role="tab" data-side="transit"><span class="st-c">🚃 乗換</span><span class="st-a">乗換</span><i class="dot tr-dot" hidden></i></button>
       </div>
       <div class="side-panel" data-panel="goal" id="goalCard">
       <button type="button" class="exam-line" id="examLine" hidden></button>
@@ -1865,7 +1792,6 @@ try { const t = JSON.parse(localStorage.getItem('ttable:m3Timer')); document.doc
         <div class="msg" id="scMsg" role="status"></div>
         <div id="scList"></div>
       </div>
-      <div class="side-panel" data-panel="transit" id="transitPanel" hidden><div id="trBody"></div></div>
     </section>
   </div>
 </main>
@@ -2902,7 +2828,6 @@ function render() {
   renderExam();
   updatePhaseKey(runSc);
   pushSync(); // 閉じていても通知する: 予定が変わったら送り直す
-  renderTransit();
   if (modalValid && !$('modal').hidden && !modalValid()) closeModal(); // 確認の対象がもう無ければ閉じる
   const running = sc.rows.find(r => r.st === 'running');
   syncWakeLock(!!((running && (running.t.pomo || focusOpen)) || !$('clockFull').hidden));
@@ -3913,7 +3838,8 @@ document.addEventListener('keydown', e => {
 // 変更するたびに APP_VERSION と changelog.json の先頭を同じ番号にする
 // 番号は「大.中.小」(例 2.8.1)。大=大きな変更、中=新機能、小=不具合修正。数字ごとに比べる
 // 2.71 のような昔の小数の番号は「2.7.1」と読み替える(2.71 以前の版は parseFloat で比べるので、2.8.0 は 2.8 として新しいと判定される)
-const APP_VERSION = '4.16.0';
+const APP_VERSION = '4.16.1';
+try { localStorage.removeItem('ttable:transit'); if (localStorage.getItem('ttable:sideTab') === '"transit"') localStorage.removeItem('ttable:sideTab'); } catch (e) {} // 4.16.0 で一時的に入れた機能の保存データを片付ける
 const versionParts = v => {
   const p = String(v).split('.');
   if (p.length === 2) { const d = (p[1] + '00').slice(0, 2); return [+p[0] || 0, +d[0], +d[1]]; } // 2.71 → 2.7.1, 2.7 → 2.7.0
@@ -4066,7 +3992,7 @@ $('resetUndo').addEventListener('click', () => {
 });
 
 /* ================= export / import ================= */
-const VALID_KEY = k => /^day:\d{4}-\d{2}-\d{2}$/.test(k) || ['lastSettings', 'pomo', 'lastPomo', 'sound', 'sounds', 'clockSize', 'lastSw', 'logoAnim', 'timerDesign', 'inMode', 'subjList', 'goals', 'burn', 'exam', 'templates', 'fixed', 'scores', 'quake', 'ui', 'm3Timer', 'transit'].includes(k);
+const VALID_KEY = k => /^day:\d{4}-\d{2}-\d{2}$/.test(k) || ['lastSettings', 'pomo', 'lastPomo', 'sound', 'sounds', 'clockSize', 'lastSw', 'logoAnim', 'timerDesign', 'inMode', 'subjList', 'goals', 'burn', 'exam', 'templates', 'fixed', 'scores', 'quake', 'ui', 'm3Timer'].includes(k);
 function buildExport() {
   const out = {};
   for (const k of store.keys()) if (VALID_KEY(k)) out[k] = store.get(k);
@@ -4224,284 +4150,15 @@ addEventListener('resize', () => { if (!$('setPanel').hidden) { const cur = docu
 
 /* ================= 右の列のタブ(今週の目標・記録・🍅) ================= */
 function selectSide(k) {
-  if (!['goal', 'stats', 'pomo', 'score', 'transit'].includes(k)) k = 'goal';
+  if (!['goal', 'stats', 'pomo', 'score'].includes(k)) k = 'goal';
   if (k === 'score') renderScores();
   for (const b of document.querySelectorAll('[data-side]')) b.setAttribute('aria-selected', String(b.dataset.side === k));
   for (const el of document.querySelectorAll('.side-panel')) el.hidden = el.dataset.panel !== k;
-  if (k === 'transit') { trView = 'main'; renderTransit(true); } // 見えるようにしてから描く
   store.set('sideTab', k);
   apOnSide(k);
 }
 document.querySelector('.side-tabs').addEventListener('click', e => { const b = e.target.closest('[data-side]'); if (b) selectSide(b.dataset.side); });
 selectSide(store.get('sideTab'));
-
-/* ================= 乗換(ルートの見通し・乗換の余裕・結果で必要時間を補正) =================
-   計算は transit.js(node でテストできる)。ここは画面と保存。
-   保存: ttable:transit = { tts: [時刻表], routes: [ルート], stations: { 駅名: 必要時間と履歴 }, mode, cur, trip } */
-var trView = 'main', trPick = 0, trDraft = null, trLastHTML = '';
-function trCfg() {
-  const c = store.get('transit');
-  const o = c && typeof c === 'object' ? c : {};
-  return { tts: Array.isArray(o.tts) ? o.tts : [], routes: Array.isArray(o.routes) ? o.routes : [], stations: o.stations && typeof o.stations === 'object' ? o.stations : {}, mode: Transit.MODE_IDS.includes(o.mode) ? o.mode : 'normal', cur: o.cur || null, trip: o.trip || null };
-}
-function trSave(c) { store.set('transit', c); }
-function trId() { return Math.random().toString(36).slice(2, 10); }
-function trNowDate() { return new Date(nowMs()); }
-function trNowMin() { const d = trNowDate(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
-function trTodayStr() { const d = trNowDate(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
-function trTtMap(c) { return Object.fromEntries(c.tts.map(t => [t.id, t])); }
-function trF(m) { return Transit.fmt(m); }
-function trMarginTxt(sec) { return (sec > 0 ? '+' : '') + Transit.secTxt(sec); }
-// 乗換の答えを待っているもの(乗換先の電車が出た時刻を過ぎて、まだ押していない)
-function trPending(c) {
-  const t = c.trip;
-  if (!t || t.day !== trTodayStr()) return [];
-  const now = trNowMin();
-  return t.xfers.map((x, i) => ({ ...x, i })).filter(x => !x.ans && x.dep != null && now >= x.dep);
-}
-// 旅の記録を終える(全部答えた・日が変わった・着いてから3時間)
-function trTidyTrip(c) {
-  const t = c.trip;
-  if (!t) return false;
-  const done = t.xfers.every(x => x.ans || x.dep == null);
-  if (t.day !== trTodayStr() || done || trNowMin() > (t.end || 0) + 180) { c.trip = null; return true; }
-  return false;
-}
-
-function renderTransit(force) {
-  const c = trCfg();
-  if (trTidyTrip(c)) trSave(c);
-  const pend = trPending(c);
-  for (const d of document.querySelectorAll('.tr-dot')) d.hidden = !pend.length; // 答えを待っている乗換があれば赤い点
-  const panel = $('transitPanel');
-  if (!panel || panel.hidden || trView !== 'main') return;
-  const h = trMainHTML(c, pend);
-  if (force || h !== trLastHTML) { trLastHTML = h; $('trBody').innerHTML = h; }
-}
-
-function trMainHTML(c, pend) {
-  let h = `<h2>乗換</h2>`;
-  h += `<div class="tr-modes" role="group" aria-label="急ぎモード">${Transit.MODES.map(m => `<button type="button" data-trmode="${m.id}" aria-pressed="${c.mode === m.id}">${m.label}</button>`).join('')}</div>`;
-  for (const x of pend) {
-    h += `<div class="tr-ask"><b>🚉 ${esc(x.station)}の乗換はどうでしたか?<small style="display:block;font-weight:400;color:var(--sub)">${trF(x.arr)} 着 → ${trF(x.dep)} 発 ・ 必要時間 ${Transit.secTxt(x.need)}(${esc(Transit.MODES.find(m => m.id === x.mode).label)})</small></b>
-      <div class="btnrow"><button type="button" class="cat-ok" data-trres="${x.i}:ok">余裕</button><button type="button" class="cat-mid" data-trres="${x.i}:tight">ギリ</button><button type="button" class="cat-tight" data-trres="${x.i}:miss">無理</button></div></div>`;
-  }
-  if (!c.routes.length) {
-    h += `<p class="tr-empty">いつも乗る電車の時刻表と、乗換のルートを登録すると、「家を出るまで → 乗車 → 乗換 → 到着」を1画面で見られます。乗換ごとの余裕(乗換に使える時間 − 必要時間)も色で出ます。<br>1. まず「時刻表を追加」で、乗る電車と乗換先の電車の時刻表を入れる<br>2. 「ルートを追加」で、乗る順番と乗換駅を決める</p>`;
-  } else {
-    const route = c.routes.find(r => r.id === c.cur) || c.routes[0];
-    if (c.routes.length > 1) h += `<div class="tr-routes">${c.routes.map(r => `<button type="button" data-trroute="${r.id}" aria-pressed="${r.id === route.id}">${esc(r.name || 'ルート')}</button>`).join('')}</div>`;
-    const d = trNowDate(), kind = Transit.dayKind(d);
-    const p = Transit.plan(route, { nowMin: trNowMin(), kind, mode: c.mode, pick: trPick, tts: trTtMap(c), stations: c.stations });
-    h += trPlanHTML(route, p, kind, c);
-  }
-  h += trManageHTML(c);
-  return h;
-}
-
-function trPlanHTML(route, p, kind, c) {
-  if (!p || p.empty) return `<p class="tr-empty">最初に乗る時刻表に、${kind === 'hol' ? '土休日・' : ''}平日の電車がありません。下の「時刻表」から入れてください。</p>`;
-  let h = '';
-  const until = p.untilLeave >= 0 ? Math.ceil(p.untilLeave - 1e-9) : -Math.max(1, Math.floor(-p.untilLeave)); // のこりは切り上げ(6分55秒 → 7分)
-  // 通しの見通し(出発まで → 乗車 → 乗換 → 到着)
-  h += `<div class="tr-sum ${until < 0 ? 'late' : ''}">${p.walk ? `<span>出発まで</span><b class="lv num">${until >= 0 ? lenTxt(until) : `${lenTxt(-until)}前`}</b><span class="arw">→</span>` : `<span>発車まで</span><b class="lv num">${until >= 0 ? lenTxt(until) : `${lenTxt(-until)}前`}</b><span class="arw">→</span>`}
-    <span>乗車 <b class="num">${trF(p.legs[0].dep)}</b></span>
-    ${p.xfers.map(x => `<span class="arw">→</span><span class="cat-${x.lost ? 'tight' : x.cat}">乗換 ${esc(x.station)} <b style="color:var(--tc)">${x.lost ? 'なし' : Transit.CAT_LABEL[x.cat]}</b></span>`).join('')}
-    ${p.arrive != null ? `<span class="arw">→</span><span>到着 <b class="num">${trF(p.arrive)}</b></span><small style="color:var(--sub)">(${p.walk ? '家から' : ''}${lenTxt(p.total)})</small>` : ''}</div>`;
-  if (p.none) h += `<p class="tr-empty">今日はもう、間に合う電車がありません(いちばん遅い電車を出しています)。</p>`;
-  if (p.past) h += `<p class="tr-empty">もう出た電車を見ています。</p>`;
-  // 縦のタイムライン
-  h += '<ol class="tr-tl">';
-  if (p.walk) h += `<li class="home"><span class="tm num">${trF(p.leave)}</span><span class="lb">${esc(route.from || '出発地')}を出る</span><span class="sm">乗る駅まで ${p.walk}分</span></li>`;
-  p.legs.forEach((lg, k) => {
-    h += `<li class="ride"><span class="tm num">${trF(lg.dep)} 発</span><span class="lb">${esc(lg.ttName)}</span>${lg.type ? `<span class="tr-type">${esc(lg.type)}</span>` : ''}<span class="sm">乗車 ${lg.ride}分</span></li>`;
-    const x = p.xfers[k];
-    if (x) {
-      if (x.lost) { h += `<li class="xfer cat-tight"><span class="tm num">${trF(x.arr)} 着</span><span class="lb">${esc(x.station)}</span><span class="sm">このあと乗換先の電車がありません</span></li>`; return; }
-      h += `<li class="xfer cat-${x.cat}"><span class="tm num">${trF(x.arr)} 着</span><span class="lb">${esc(x.station)} で乗換</span>
-        <span class="tr-m">${Transit.CAT_LABEL[x.cat]} <span class="num">${trMarginTxt(x.margin)}</span></span>
-        <span class="sm">余裕 = 乗換に使える ${x.avail}分 − 必要 ${Transit.secTxt(x.need)}</span>
-        ${x.alt ? `<span class="tr-alt cat-${x.alt.cat}">1本後: ${trF(x.alt.train.t)} ${esc(x.alt.train.type)} → <i>${Transit.CAT_LABEL[x.alt.cat]} ${trMarginTxt(x.alt.margin)}</i></span>` : ''}</li>`;
-    } else if (k === p.legs.length - 1) {
-      h += `<li class="end"><span class="tm num">${trF(lg.arr)} 着</span><span class="lb">${esc(route.dest || '到着')}</span></li>`;
-    }
-  });
-  h += '</ol>';
-  h += `<div class="tr-nav"><button type="button" data-trnav="-1" ${p.idx <= 0 ? 'disabled' : ''}>‹ 1本前</button><button type="button" data-trnav="0" ${trPick === 0 ? 'disabled' : ''}>いまから</button><button type="button" data-trnav="1" ${p.idx >= p.count - 1 ? 'disabled' : ''}>1本後 ›</button></div>`;
-  const t = c.trip;
-  if (t && t.day === trTodayStr()) {
-    h += `<div class="tr-trip">📍 記録中: ${esc(t.routeName)} ・ ${trF(t.start)} の電車。乗換駅を過ぎたら、ここに「余裕 / ギリ / 無理」が出ます。<div class="btnrow"><button type="button" data-trstop="1">記録をやめる</button></div></div>`;
-  } else if (p.xfers.length && !p.broken) {
-    h += `<button type="button" class="primary tr-go" data-trgo="1">この電車で行く(乗換を記録する)</button>`;
-  }
-  return h;
-}
-
-function trManageHTML(c) {
-  const st = Object.keys(c.stations);
-  return `<details class="tr-man" ${c.routes.length ? '' : 'open'}><summary>ルート・時刻表・乗換駅の設定</summary>
-    <h3>ルート</h3>${c.routes.map(r => `<div class="tr-item"><span>${esc(r.name || 'ルート')}<small>${[r.from, ...r.legs.map((l, k) => (c.tts.find(t => t.id === l.tt) || {}).name || '?').flatMap((n, k) => k ? [r.xfers[k - 1], n] : [n]), r.dest].filter(Boolean).map(esc).join(' → ')}</small></span><button type="button" data-tred="route:${r.id}">編集</button></div>`).join('') || '<p class="tr-empty">まだありません</p>'}
-    <div class="btnrow" style="margin-top:6px"><button type="button" data-tred="route:new" ${c.tts.length ? '' : 'disabled'}>+ ルートを追加</button></div>
-    <h3>時刻表</h3>${c.tts.map(t => `<div class="tr-item"><span>${esc(t.name || '時刻表')}<small>平日 ${t.wd.length}本${t.hol && t.hol.length ? ` ・ 土休日 ${t.hol.length}本` : ''}${Transit.typesOf(t).length ? ' ・ ' + Transit.typesOf(t).map(esc).join('・') : ''}</small></span><button type="button" data-tred="tt:${t.id}">編集</button></div>`).join('') || '<p class="tr-empty">まだありません</p>'}
-    <div class="btnrow" style="margin-top:6px"><button type="button" data-tred="tt:new">+ 時刻表を追加</button></div>
-    ${st.length ? `<h3>乗換駅(必要時間と記録)</h3>${st.map(n => { const s2 = c.stations[n], hs = Transit.histStats(s2); return `<div class="tr-item"><span>${esc(n)}<small>ふつう ${Transit.secTxt(Transit.needSec(s2, 'normal'))}${hs.n ? ` ・ ${hs.n}回中 余裕${hs.ok}・ギリ${hs.tight}・無理${hs.miss}` : ' ・ まだ記録なし'}</small></span><button type="button" data-tred="st:${encodeURIComponent(n)}">設定</button></div>`; }).join('')}` : ''}
-  </details>`;
-}
-
-/* ---------- 編集の画面(入力中は描き直さない) ---------- */
-function trOpenEditor(key) {
-  const c = trCfg();
-  const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-  trView = key;
-  let h = '';
-  if (kind === 'tt') {
-    const t = c.tts.find(x => x.id === id) || { id: 'new', name: '', wd: [], hol: [] };
-    h = `<h2>${id === 'new' ? '時刻表を追加' : '時刻表を編集'}</h2><div class="tr-ed">
-      <label for="trTtName">名前</label><input id="trTtName" maxlength="30" value="${esc(t.name)}" placeholder="例: 京急 横浜方面(上大岡駅)">
-      <label for="trTtWd">平日の時刻表</label><textarea id="trTtWd" placeholder="7:05 特急&#10;7:12 普通&#10;7:20 快特">${esc(Transit.timesText(t.wd))}</textarea>
-      <label for="trTtHol">土休日の時刻表(空なら平日と同じ)</label><textarea id="trTtHol" placeholder="8:00 普通">${esc(Transit.timesText(t.hol))}</textarea>
-      <p class="note">1行に「7:05 特急」のように、発車時刻と種別を書きます(1行に何本並べても大丈夫)。種別を省くと、乗車時間は「標準」の値を使います。</p>
-      <div class="msg" id="trMsg" role="status"></div>
-      <div class="btnrow"><button type="button" class="primary grow" data-trsave="tt:${t.id}">保存</button><button type="button" data-trcancel="1">キャンセル</button>${id !== 'new' ? `<button type="button" class="danger" data-trdel="tt:${t.id}">削除</button>` : ''}</div></div>`;
-  } else if (kind === 'route') {
-    const r = c.routes.find(x => x.id === id);
-    trDraft = r ? JSON.parse(JSON.stringify(r)) : { id: 'new', name: '', from: '家', walk: 0, dest: '', legs: [{ tt: c.tts[0] ? c.tts[0].id : '', ride: { [Transit.STD]: '' } }, { tt: c.tts[1] ? c.tts[1].id : c.tts[0] ? c.tts[0].id : '', ride: { [Transit.STD]: '' } }], xfers: [''] };
-    h = trRouteEditorHTML(c);
-  } else if (kind === 'st') {
-    const name = decodeURIComponent(id), s2 = c.stations[name] || {};
-    const hs = Transit.histStats(s2), hist = (s2.hist || []).slice(-20).reverse();
-    const auto = m => Transit.needSec({ base: s2.base }, m);
-    const v = m => m === 'normal' ? Transit.secTxt(s2.base != null ? s2.base : Transit.DEFAULT_NEED) : s2.over && s2.over[m] != null ? Transit.secTxt(s2.over[m]) : '';
-    const pct = k => hs.n ? (hs[k] / hs.n * 100).toFixed(1) : 0;
-    h = `<h2>乗換駅: ${esc(name)}</h2><div class="tr-ed">
-      <p class="note" style="margin-top:0">電車を降りてから、乗換先の電車に乗るまでに必要な時間です。「ふつう」以外は空のままなら倍率(ゆっくり ×1.5・急ぐ ×0.7・めっちゃ急ぐ ×0.5)で自動、入れたらその値を使います。「3」「3:10」「3分10秒」のように書けます。</p>
-      <div class="tr-needs">${Transit.MODES.map(m => `<div><label for="trNeed_${m.id}">${m.label}</label><input id="trNeed_${m.id}" inputmode="decimal" value="${esc(v(m.id))}" placeholder="${m.id === 'normal' ? '3分' : '自動 ' + Transit.secTxt(auto(m.id))}"></div>`).join('')}</div>
-      <h3 class="sub-h">記録と補正</h3>
-      ${hs.n ? `<div class="tr-bar"><i class="cat-ok" style="width:${pct('ok')}%"></i><i class="cat-mid" style="width:${pct('tight')}%"></i><i class="cat-tight" style="width:${pct('miss')}%"></i></div>
-        <div><b>${hs.n}回中</b> 余裕 ${hs.ok}回 ・ ギリ ${hs.tight}回 ・ 無理 ${hs.miss}回${s2.streak ? `(いま余裕が ${s2.streak}回続いています。${Transit.STREAK_OK}回で −10秒)` : ''}</div>
-        <div class="tr-hist">${hist.map(x => { const d = new Date(x.at); const cat = x.res === 'ok' ? 'ok' : x.res === 'tight' ? 'mid' : 'tight'; return `<div class="cat-${cat}"><span class="r">${x.res === 'ok' ? '余裕' : x.res === 'tight' ? 'ギリ' : '無理'}</span><span class="num">${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span>${esc((Transit.MODES.find(m => m.id === x.mode) || {}).label || '')}</span><span class="num" style="margin-left:auto">${x.before === x.after ? Transit.secTxt(x.after) : `${Transit.secTxt(x.before)} → ${Transit.secTxt(x.after)}`}</span></div>`; }).join('')}</div>`
-        : '<p class="tr-empty">まだ記録がありません。「この電車で行く」を押して乗換駅を過ぎると、「余裕 / ギリ / 無理」を聞きます。無理なら +30秒、ギリなら +10秒、余裕が3回続いたら −10秒(最低1分)、必要時間を直します。</p>'}
-      <div class="msg" id="trMsg" role="status"></div>
-      <div class="btnrow"><button type="button" class="primary grow" data-trsave="st:${encodeURIComponent(name)}">保存</button><button type="button" data-trcancel="1">キャンセル</button>${hs.n ? `<button type="button" data-trclr="${encodeURIComponent(name)}">記録を消す</button>` : ''}</div></div>`;
-  }
-  $('trBody').innerHTML = h;
-  $('trBody').scrollIntoView({ block: 'start' });
-}
-function trRouteEditorHTML(c) {
-  const d = trDraft;
-  const ttOpts = sel => c.tts.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name || '時刻表')}</option>`).join('');
-  const stNames = Object.keys(c.stations);
-  let h = `<h2>${d.id === 'new' ? 'ルートを追加' : 'ルートを編集'}</h2><div class="tr-ed">
-    <label for="trRtName">名前</label><input id="trRtName" maxlength="30" value="${esc(d.name)}" placeholder="例: 学校へ">
-    <div class="tr-needs"><div><label for="trRtFrom">出発地</label><input id="trRtFrom" maxlength="15" value="${esc(d.from || '')}" placeholder="家"></div><div><label for="trRtWalk">乗る駅まで(分)</label><input id="trRtWalk" type="number" inputmode="numeric" min="0" max="120" value="${d.walk || 0}"></div></div>
-    <datalist id="trStList">${stNames.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
-  d.legs.forEach((lg, k) => {
-    if (k) h += `<label for="trX${k}">乗換駅 ${k}</label><div style="display:flex;gap:6px"><input id="trX${k}" list="trStList" maxlength="20" value="${esc(d.xfers[k - 1] || '')}" placeholder="例: 横浜"><button type="button" data-trlegdel="${k}">この乗換を消す</button></div>`;
-    const tt = c.tts.find(t => t.id === lg.tt), types = Transit.typesOf(tt);
-    h += `<div class="tr-leg"><h4>${k ? `乗換先 ${k}` : '乗る電車'}</h4>
-      <label for="trL${k}">時刻表</label><select id="trL${k}" data-trlegtt="${k}">${ttOpts(lg.tt)}</select>
-      <label>乗車時間(分)${types.length ? ' ・ 種別ごと(空なら標準)' : ''}</label>
-      <div class="tr-rides">${[Transit.STD, ...types].map(ty => `<div><label for="trR${k}_${esc(ty)}">${esc(ty)}</label><input id="trR${k}_${esc(ty)}" data-trride="${k}" data-ty="${esc(ty)}" type="number" inputmode="numeric" min="0" max="300" value="${lg.ride && lg.ride[ty] != null ? esc(lg.ride[ty]) : ''}" placeholder="${ty === Transit.STD ? '例: 19' : ''}"></div>`).join('')}</div></div>`;
-  });
-  h += `${d.legs.length < 3 ? `<div class="btnrow"><button type="button" data-trlegadd="1">+ 乗換を追加(あと${3 - d.legs.length}回)</button></div>` : ''}
-    <label for="trRtDest">着く駅</label><input id="trRtDest" maxlength="20" value="${esc(d.dest || '')}" placeholder="例: 二俣川">
-    <div class="msg" id="trMsg" role="status"></div>
-    <div class="btnrow"><button type="button" class="primary grow" data-trsave="route:${d.id}">保存</button><button type="button" data-trcancel="1">キャンセル</button>${d.id !== 'new' ? `<button type="button" class="danger" data-trdel="route:${d.id}">削除</button>` : ''}</div></div>`;
-  return h;
-}
-// ルートの編集欄の今の値を、下書きに読み込む
-function trReadRouteDraft() {
-  const d = trDraft;
-  d.name = $('trRtName').value.trim(); d.from = $('trRtFrom').value.trim(); d.walk = Math.max(0, Math.min(120, Math.round(+$('trRtWalk').value || 0))); d.dest = $('trRtDest').value.trim();
-  d.legs.forEach((lg, k) => {
-    lg.tt = $('trL' + k).value;
-    lg.ride = {};
-    for (const el of document.querySelectorAll(`[data-trride="${k}"]`)) if (el.value !== '') lg.ride[el.dataset.ty] = Math.max(0, Math.min(300, +el.value));
-    if (k) d.xfers[k - 1] = $('trX' + k).value.trim();
-  });
-}
-function trParseNeed(v) {
-  v = String(v || '').trim(); if (!v) return null;
-  let m = /^(\d+(?:\.\d+)?)\s*(?:分)?$/.exec(v); if (m) return Math.round(+m[1] * 60);
-  m = /^(\d+)\s*[:：分]\s*(\d{1,2})\s*秒?$/.exec(v); if (m) return +m[1] * 60 + +m[2];
-  m = /^(\d+)\s*秒$/.exec(v); if (m) return +m[1];
-  return NaN;
-}
-function trSaveEditor(key) {
-  const c = trCfg();
-  const kind = key.slice(0, key.indexOf(':')), id = key.slice(key.indexOf(':') + 1);
-  const msg = t => setText('trMsg', t);
-  if (kind === 'tt') {
-    const t = { id: id === 'new' ? trId() : id, name: $('trTtName').value.trim() || '時刻表', wd: Transit.parseTimes($('trTtWd').value), hol: Transit.parseTimes($('trTtHol').value) };
-    if (!t.wd.length && !t.hol.length) { msg('時刻が1本も読めませんでした。「7:05 特急」のように書いてください。'); return; }
-    if (!t.wd.length) { t.wd = t.hol; t.hol = []; }
-    const i = c.tts.findIndex(x => x.id === t.id); if (i >= 0) c.tts[i] = t; else c.tts.push(t);
-  } else if (kind === 'route') {
-    trReadRouteDraft();
-    const d = trDraft;
-    if (d.legs.some(l => !c.tts.find(t => t.id === l.tt))) { msg('時刻表を選んでください。'); return; }
-    if (d.xfers.slice(0, d.legs.length - 1).some(x => !x)) { msg('乗換駅の名前を入れてください。'); return; }
-    if (d.legs.some(l => l.ride[Transit.STD] == null && !Object.keys(l.ride).length)) { msg('乗車時間(標準)を入れてください。'); return; }
-    const r = { ...d, id: d.id === 'new' ? trId() : d.id, name: d.name || 'ルート', xfers: d.xfers.slice(0, d.legs.length - 1) };
-    for (const x of r.xfers) if (!c.stations[x]) c.stations[x] = {}; // 初期値は一律 3分(ふつう)
-    const i = c.routes.findIndex(x => x.id === r.id); if (i >= 0) c.routes[i] = r; else c.routes.push(r);
-    c.cur = r.id;
-  } else if (kind === 'st') {
-    const name = decodeURIComponent(id), s2 = c.stations[name] || (c.stations[name] = {});
-    const vals = {};
-    for (const m of Transit.MODES) { const v = trParseNeed($('trNeed_' + m.id).value); if (Number.isNaN(v) || (v != null && v < Transit.MIN_NEED)) { msg(`${m.label}の時間が読めません(1分以上で「3」「3:10」など)。`); return; } vals[m.id] = v; }
-    s2.base = vals.normal != null ? vals.normal : Transit.DEFAULT_NEED;
-    s2.over = {}; for (const m of Transit.MODES) if (m.id !== 'normal' && vals[m.id] != null) s2.over[m.id] = vals[m.id];
-  }
-  trSave(c); trView = 'main'; trDraft = null; renderTransit(true);
-}
-function trDelete(key) {
-  const c = trCfg();
-  const kind = key.slice(0, key.indexOf(':')), id = key.slice(key.indexOf(':') + 1);
-  if (kind === 'tt') {
-    const used = c.routes.filter(r => r.legs.some(l => l.tt === id));
-    if (used.length) { setText('trMsg', `「${used.map(r => r.name).join('・')}」で使っているので消せません。先にルートを直してください。`); return; }
-    c.tts = c.tts.filter(t => t.id !== id);
-  } else if (kind === 'route') { c.routes = c.routes.filter(r => r.id !== id); if (c.trip && c.trip.route === id) c.trip = null; }
-  trSave(c); trView = 'main'; renderTransit(true);
-}
-
-$('transitPanel').addEventListener('change', e => {
-  const k = e.target.dataset.trlegtt; // ルートの時刻表を選び直したら、種別の欄を出し直す
-  if (k != null && trDraft) { trReadRouteDraft(); $('trBody').innerHTML = trRouteEditorHTML(trCfg()); }
-});
-$('transitPanel').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || b.disabled) return;
-  const ds = b.dataset, c = trCfg();
-  if (ds.trmode) { c.mode = ds.trmode; trSave(c); renderTransit(true); }
-  else if (ds.trroute) { c.cur = ds.trroute; trPick = 0; trSave(c); renderTransit(true); }
-  else if (ds.trnav) { trPick = ds.trnav === '0' ? 0 : trPick + +ds.trnav; renderTransit(true); }
-  else if (ds.tred) trOpenEditor(ds.tred);
-  else if (ds.trsave) trSaveEditor(ds.trsave);
-  else if (ds.trcancel) { trView = 'main'; trDraft = null; renderTransit(true); }
-  else if (ds.trdel) trDelete(ds.trdel);
-  else if (ds.trlegadd) { trReadRouteDraft(); trDraft.legs.push({ tt: c.tts[0] ? c.tts[0].id : '', ride: { [Transit.STD]: '' } }); trDraft.xfers.push(''); $('trBody').innerHTML = trRouteEditorHTML(c); }
-  else if (ds.trlegdel) { trReadRouteDraft(); const k = +ds.trlegdel; trDraft.legs.splice(k, 1); trDraft.xfers.splice(k - 1, 1); $('trBody').innerHTML = trRouteEditorHTML(c); }
-  else if (ds.trclr) { const n = decodeURIComponent(ds.trclr); if (c.stations[n]) { c.stations[n].hist = []; c.stations[n].streak = 0; trSave(c); } trOpenEditor('st:' + ds.trclr); }
-  else if (ds.trgo) {
-    // この電車で行く: 乗換駅を過ぎたら、余裕/ギリ/無理を聞く
-    const route = c.routes.find(r => r.id === c.cur) || c.routes[0];
-    const p = Transit.plan(route, { nowMin: trNowMin(), kind: Transit.dayKind(trNowDate()), mode: c.mode, pick: trPick, tts: trTtMap(c), stations: c.stations });
-    if (!p || p.broken) return;
-    c.trip = { route: route.id, routeName: route.name, day: trTodayStr(), start: p.legs[0].dep, end: p.arrive, xfers: p.xfers.map(x => ({ station: x.station, arr: x.arr, dep: x.train ? x.train.t : null, need: x.need, mode: c.mode, ans: null })) };
-    trSave(c); renderTransit(true);
-    showToast('記録します。乗換駅を過ぎたら、ここで「余裕 / ギリ / 無理」を押してください。');
-  } else if (ds.trstop) { c.trip = null; trSave(c); renderTransit(true); }
-  else if (ds.trres) {
-    const [i, res] = ds.trres.split(':'), x = c.trip && c.trip.xfers[+i];
-    if (!x) return;
-    const s2 = c.stations[x.station] || (c.stations[x.station] = {});
-    const r = Transit.applyResult(s2, x.mode, res, { at: nowMs(), route: c.trip.routeName });
-    x.ans = res;
-    trSave(c); renderTransit(true);
-    showToast(`${x.station}: ${r.before === r.after ? `必要時間はそのまま(${Transit.secTxt(r.after)})` : `必要時間 ${Transit.secTxt(r.before)} → ${Transit.secTxt(r.after)}`}`);
-  }
-});
 
 /* ================= 中断(いったん終わりにして、残りを続きにする) ================= */
 let intrChoice = 'later';
@@ -5837,8 +5494,8 @@ function setApTab(k, quiet) {
   if (k === 'pomo' || k === 'score') { document.documentElement.dataset.ap = 'stats'; selectSide(k); }
   else {
     document.documentElement.dataset.ap = k;
-    if (k === 'goal' || k === 'transit') selectSide(k);
-    else if (k === 'stats' && ['goal', 'transit'].includes(store.get('sideTab') || 'goal')) selectSide('stats');
+    if (k === 'goal') selectSide('goal');
+    else if (k === 'stats' && (store.get('sideTab') || 'goal') === 'goal') selectSide('stats');
   }
   apTabsSel();
   if (quiet || !isNewUi()) return;
@@ -5851,7 +5508,7 @@ function apCurTab() {
   const side = store.get('sideTab') || 'goal';
   if (!isOneCol()) return side;
   const ap = document.documentElement.dataset.ap;
-  return ap === 'today' ? 'today' : side === 'goal' || side === 'transit' ? side : 'stats';
+  return ap === 'today' ? 'today' : side === 'goal' ? 'goal' : 'stats';
 }
 function apTabsSel() {
   const cur = apCurTab();
@@ -5869,7 +5526,7 @@ function apLensTo() {
 // 右の列のタブが変わったら(記録の中の「ポモドーロ」「点数」など)、下のタブもそれに合わせる
 function apOnSide(k) {
   if (!document.getElementById('apTabs')) return;
-  if (document.documentElement.dataset.ap !== 'today') document.documentElement.dataset.ap = k === 'goal' || k === 'transit' ? k : 'stats';
+  if (document.documentElement.dataset.ap !== 'today') document.documentElement.dataset.ap = k === 'goal' ? 'goal' : 'stats';
   apTabsSel();
 }
 // 見出し(今日 / 日付)と時計を、いつものヘッダーから写す
