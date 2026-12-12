@@ -42,7 +42,42 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--dest-hi);outli
 .screen{background:var(--screen);border-radius:8px;overflow:auto;height:100%;min-height:520px;display:flex;flex-direction:column}
 
 /* ---- 設定画面 ---- */
-.setup{padding:20px;display:grid;gap:18px;max-width:560px;margin:0 auto;width:100%}
+.setup{padding:20px;display:grid;gap:18px;max-width:1200px;margin:0 auto;width:100%}
+/* 設定：路線・種別・最近の乗務・停車駅案内ふうの板・詳しい設定 */
+.nets button{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.nets i{width:4px;height:16px;border-radius:2px;display:inline-block}
+.kseg button{border:2px solid transparent;opacity:.5;font-weight:700;font-size:17px;min-width:76px}
+.kseg button[aria-pressed="true"]{opacity:1;border-color:#fff;box-shadow:inset 0 0 0 2px #000}
+.recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.rc{display:flex;gap:9px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px;text-align:left;min-width:0}
+.rc .bar{width:5px;align-self:stretch;border-radius:3px;flex:0 0 auto}
+.rc .t{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .m{font-size:11px;color:var(--muted);white-space:nowrap}
+.rc>div{min-width:0}
+.rc .kd{font-size:12px;padding:2px 6px;border-radius:4px;margin-left:auto;font-weight:700;flex:0 0 auto}
+@media (max-width:600px){.rc:nth-child(n+3){display:none}}
+.board{background:#0e1647;border:2px solid #2a356e;border-radius:6px;padding:8px 6px 6px;display:grid;gap:10px;user-select:none;-webkit-user-select:none}
+.bp{position:relative;margin:0 auto}
+.bp svg{position:absolute;left:0;top:0;pointer-events:none}
+.bc{position:absolute;display:flex;justify-content:center;align-items:center;border-radius:3px;line-height:1;font-weight:600;padding:0;border:0;background:#2b3348;color:#aab3c8;cursor:pointer;font-family:inherit}
+.bc.bpass{background:#3b4a66;color:#fff}
+.bc.blit{color:#0b1020}
+.vt{display:flex;flex-direction:row-reverse;gap:1px}.vt>span{display:flex;flex-direction:column;align-items:center}.vt i{font-style:normal;display:block;height:1.06em}
+.btag{position:absolute;font-size:11px;font-weight:700;border-radius:3px;padding:1px 4px;color:#fff;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.sum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border-radius:10px;padding:10px 12px}
+.sum b{font-size:18px}
+.sum .tg{font-size:11px;font-weight:700;padding:1px 5px;border-radius:3px}
+.sum small{color:var(--muted);font-size:12px;margin-left:auto}
+.more{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.more>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px 0;font-size:13px;color:var(--muted)}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"›";margin-left:auto;font-size:18px;transition:transform .15s}
+.more[open]>summary::after{transform:rotate(90deg)}
+.more>summary span{white-space:nowrap}
+.more>summary b{color:var(--fg);font-weight:400}
+.moreIn{display:grid;gap:18px;padding-bottom:14px}
+.more .seg button{background:#141b26}
+.more .seg button[aria-pressed="true"]{background:var(--dest)}
 .setup h1{font-size:22px;margin:4px 0 0;text-wrap:balance}
 .setup p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 .field{display:grid;gap:8px}
@@ -227,37 +262,32 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--dest-hi);outli
         <div class="upd" id="updSetup" hidden><span id="updSetupTxt"></span><button type="button" class="updGo">更新する</button></div>
         <div class="hint">バージョン <span id="appVer"></span></div>
       </div>
+      <div class="field" id="recentF" hidden><span>最近の乗務</span>
+        <div class="recent" id="recent"></div></div>
       <div class="field"><span>路線</span>
-        <div class="seg" data-k="net">
-          <button aria-pressed="true" data-v="keikyu">京急線</button>
-          <button aria-pressed="false" data-v="jr">JR横須賀線（品川〜戸塚）</button>
-          <button aria-pressed="false" data-v="tokaido">JR東海道線（品川〜茅ヶ崎）</button>
-          <button aria-pressed="false" data-v="nambu">JR南武線</button>
-          <button aria-pressed="false" data-v="keihin">JR京浜東北・根岸線</button>
+        <div class="seg nets" data-k="net">
+          <button aria-pressed="true" data-v="keikyu"><i style="background:#e5171f"></i>京急線</button>
+          <button aria-pressed="false" data-v="jr"><i style="background:#1b4f9c"></i>横須賀線</button>
+          <button aria-pressed="false" data-v="tokaido"><i style="background:#f0861e"></i>東海道線</button>
+          <button aria-pressed="false" data-v="nambu"><i style="background:#ffd400"></i>南武線</button>
+          <button aria-pressed="false" data-v="keihin"><i style="background:#00a7db"></i>京浜東北・根岸線</button>
         </div></div>
+      <div class="field"><span>種別</span>
+        <div class="seg kseg" data-k="kind"></div></div>
+      <div class="field"><span>区間</span>
+        <div class="board" id="board"></div>
+        <div class="sum" id="secSum"></div>
+        <div class="secpick">
+          <button type="button" id="secSwap">入れ替え</button>
+          <button type="button" id="secHere">📍 現在地から乗る</button>
+        </div>
+        <div class="hint" id="hereMsg" hidden></div></div>
+      <details class="more" id="more"><summary><span>詳しい設定</span><b id="moreSum"></b></summary><div class="moreIn">
       <div class="field"><span>位置</span>
         <div class="seg" data-k="src">
           <button aria-pressed="true" data-v="gps">GPS（実際に乗る）</button>
           <button aria-pressed="false" data-v="test">テスト走行（GPSを模擬）</button>
         </div></div>
-      <div class="field"><span>種別</span>
-        <div class="seg" data-k="kind">
-          <button aria-pressed="true" data-v="kaitoku">快特</button>
-          <button aria-pressed="false" data-v="tokkyu">特急</button>
-          <button aria-pressed="false" data-v="kyuko">急行</button>
-          <button aria-pressed="false" data-v="futsu">普通</button>
-        </div></div>
-      <div class="field"><span>区間</span>
-        <div class="secpick">
-          <select id="secFrom" aria-label="乗車駅"></select>
-          <span>→</span>
-          <select id="secTo" aria-label="降車駅"></select>
-          <button type="button" id="secSwap">入れ替え</button>
-          <button type="button" id="secHere">現在地から</button>
-        </div>
-        <div class="seg" id="secPresets"></div>
-        <div id="secErr" style="color:var(--bad);font-size:12px" hidden>乗車駅と降車駅が同じ。どちらかを変えて</div>
-        <div class="hint" id="hereMsg" hidden></div></div>
       <div class="field"><span>発車時刻（任意）</span>
         <div class="secpick">
           <input type="time" id="sched" step="1" aria-label="乗車駅の発車時刻">
@@ -298,6 +328,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--dest-hi);outli
           <button aria-pressed="true" data-v="on">読み上げあり</button>
           <button aria-pressed="false" data-v="off">なし</button>
         </div></div>
+      </div></details>
       <div class="hint" id="geoWarn" hidden></div>
       <button class="go" id="start">乗務開始</button>
     </section>
@@ -503,7 +534,7 @@ function planTimes(route,k){
   return {ev:s.events,traj:s.traj};
 }
 // ---- バージョン（変更するたびに APP_VERSION と changelog.json の先頭を同じ番号にする） ----
-const APP_VERSION='1.8.11';
+const APP_VERSION='1.9.0';
 const isNewer=(a,b)=>{ const x=String(a).split(".").map(Number), y=String(b).split(".").map(Number); for(let i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
 let upd=null; // {version, items}：新しい版が出ていたら入る。announced=放送済み
 async function checkUpdate(){
@@ -597,11 +628,11 @@ const LAYOUT_KEIHIN={"大宮":SH21,"さいたま新都心":SH21,"与野":SH12,"�
 // JRの路線は1本ずつ：待避・全駅停車の指定がなければ空にする
 const jrNet=o=>({order:Object.keys(o.geo),taihi:{},terminal:new Set(),allLines:new Set(),allSt:new Set(),...o,major:new Set(o.major)});
 const NETS={
-  keikyu:{title:"京急線",geo:GEO,order:["本線","空港線","大師線","逗子線","久里浜線"],kinds:KINDS_KQ,layout:LAYOUT_KQ,taihi:TAIHI_KQ,terminal:TERMINAL_KQ,major:MAJOR_KQ,allLines:ALL_STOP_LINES_KQ,allSt:ALL_STOP_ST_KQ,cars:["4","6","8","12"],defCars:"8",defSec:"品川|上大岡",presets:["品川|上大岡","横浜|上大岡","上大岡|横浜","上大岡|品川","品川|羽田空港第1・第2ターミナル","品川|三崎口"]},
-  jr:jrNet({title:"JR横須賀線",geo:GEO_JR,kinds:KINDS_JR,layout:LAYOUT_JR,major:["品川","武蔵小杉","横浜","戸塚"],cars:["11","15"],defCars:"11",defSec:"品川|戸塚",presets:["品川|戸塚","戸塚|品川","品川|横浜","横浜|品川","武蔵小杉|横浜","横浜|武蔵小杉"]}),
-  tokaido:jrNet({title:"JR東海道線",geo:GEO_TOKAIDO,kinds:KINDS_TOKAIDO,layout:LAYOUT_TOKAIDO,major:["品川","川崎","横浜","大船","藤沢","茅ケ崎"],cars:["10","15"],defCars:"15",defSec:"品川|茅ケ崎",presets:["品川|茅ケ崎","茅ケ崎|品川","品川|横浜","横浜|茅ケ崎","川崎|藤沢","大船|品川"]}),
-  nambu:jrNet({crew:"one",title:"JR南武線",geo:GEO_NAMBU,kinds:KINDS_NAMBU,layout:LAYOUT_NAMBU,taihi:TAIHI_NAMBU,major:["川崎","武蔵小杉","武蔵溝ノ口","登戸","府中本町","立川"],cars:["6"],defCars:"6",defSec:"川崎|立川",presets:["川崎|立川","立川|川崎","武蔵小杉|登戸","登戸|川崎","川崎|府中本町","武蔵溝ノ口|立川"]}),
-  keihin:jrNet({title:"JR京浜東北・根岸線",geo:GEO_KEIHIN,kinds:KINDS_KEIHIN,layout:LAYOUT_KEIHIN,major:["大宮","赤羽","上野","東京","品川","川崎","横浜","磯子","大船"],cars:["10"],defCars:"10",defSec:"東京|横浜",presets:["大宮|大船","大船|大宮","東京|横浜","横浜|東京","横浜|大船","品川|川崎"]})
+  keikyu:{title:"京急線",geo:GEO,order:["本線","空港線","大師線","逗子線","久里浜線"],kinds:KINDS_KQ,layout:LAYOUT_KQ,taihi:TAIHI_KQ,terminal:TERMINAL_KQ,major:MAJOR_KQ,allLines:ALL_STOP_LINES_KQ,allSt:ALL_STOP_ST_KQ,cars:["4","6","8","12"],defCars:"8",defSec:"品川|上大岡"},
+  jr:jrNet({title:"JR横須賀線",geo:GEO_JR,kinds:KINDS_JR,layout:LAYOUT_JR,major:["品川","武蔵小杉","横浜","戸塚"],cars:["11","15"],defCars:"11",defSec:"品川|戸塚"}),
+  tokaido:jrNet({title:"JR東海道線",geo:GEO_TOKAIDO,kinds:KINDS_TOKAIDO,layout:LAYOUT_TOKAIDO,major:["品川","川崎","横浜","大船","藤沢","茅ケ崎"],cars:["10","15"],defCars:"15",defSec:"品川|茅ケ崎"}),
+  nambu:jrNet({crew:"one",title:"JR南武線",geo:GEO_NAMBU,kinds:KINDS_NAMBU,layout:LAYOUT_NAMBU,taihi:TAIHI_NAMBU,major:["川崎","武蔵小杉","武蔵溝ノ口","登戸","府中本町","立川"],cars:["6"],defCars:"6",defSec:"川崎|立川"}),
+  keihin:jrNet({title:"JR京浜東北・根岸線",geo:GEO_KEIHIN,kinds:KINDS_KEIHIN,layout:LAYOUT_KEIHIN,major:["大宮","赤羽","上野","東京","品川","川崎","横浜","磯子","大船"],cars:["10"],defCars:"10",defSec:"東京|横浜"})
 };
 let KINDS,LAYOUT,TAIHI,TERMINAL,MAJOR,ALL_STOP_LINES,ALL_STOP_ST;
 function useNet(id){ const n=NETS[id]; buildLines(n.geo,n.order); KINDS=n.kinds; LAYOUT=n.layout; TAIHI=n.taihi; TERMINAL=n.terminal; MAJOR=n.major; ALL_STOP_LINES=n.allLines; ALL_STOP_ST=n.allSt; }
@@ -628,11 +659,13 @@ document.querySelectorAll(".seg[data-k]").forEach(seg=>{
     cfg[seg.dataset.k]=b.dataset.v;
     if(seg.dataset.k==="src") srcSync();
     if(seg.dataset.k==="net") netSync();
+    if(seg.dataset.k==="kind"&&!$("setup").hidden) secSync();
     segSync(); if(G) applyLive(seg.dataset.k);
   });
 });
 // 設定画面とメニューの同じ項目の押し状態を、cfg に合わせる
-function segSync(){ document.querySelectorAll(".seg[data-k]").forEach(sg=>sg.querySelectorAll("button[data-v]").forEach(b=>b.setAttribute("aria-pressed",cfg[sg.dataset.k]===b.dataset.v))); }
+function segSync(){ document.querySelectorAll(".seg[data-k]").forEach(sg=>sg.querySelectorAll("button[data-v]").forEach(b=>b.setAttribute("aria-pressed",cfg[sg.dataset.k]===b.dataset.v)));
+  $("moreSum").textContent=[cfg.src==="test"?"テスト走行":"GPS",cfg.cars+"両",cfg.crew==="one"?"ワンマン":"ツーマン",{head:"先頭",mid:"中ほど",tail:"最後尾"}[cfg.pos],cfg.weather==="rain"?"雨":"晴れ",cfg.disorder==="on"?"ダイヤ乱れ":"",cfg.rate==="hi"?"高頻度":"",cfg.voice==="off"?"音声なし":""].filter(Boolean).join("・"); }
 // 乗務中に変えた設定を反映（走行の位置や予定はそのまま）
 function applyLive(k){
   if(k==="kind") changeKind();
@@ -648,35 +681,124 @@ function srcSync(){
 }
 srcSync();
 
-// 区間選択
-function secSync(){ const f=$("secFrom").value, t=$("secTo").value; cfg.sec=f+"|"+t; $("secErr").hidden=f!==t; $("start").disabled=f===t;
-  document.querySelectorAll("#secPresets button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===cfg.sec)); }
-function fillStations(){
-  const seen=new Set(), opts=LINE_ORDER.map(ln=>`<optgroup label="${ln}">`+LINES[ln].st.filter(t=>!seen.has(t.name)&&seen.add(t.name)).map(t=>`<option value="${t.name}">${t.name}</option>`).join("")+"</optgroup>").join("");
-  $("secFrom").innerHTML=opts; $("secTo").innerHTML=opts;
-  const [f,t]=cfg.sec.split("|"); $("secFrom").value=f; $("secTo").value=t;
+// ---- 区間選択：停車駅案内ふうの板。駅を押す：1回目が乗る駅、2回目が降りる駅 ----
+const LINE_COLOR={keikyu:"#e5171f",jr:"#1b4f9c",tokaido:"#f0861e",nambu:"#ffd400",keihin:"#00a7db"};
+const NET_SHORT={keikyu:"京急線",jr:"横須賀線",tokaido:"東海道線",nambu:"南武線",keihin:"京浜東北線"};
+const nm=n=>(n||"").replace("ターミナル","");
+let pickTo=false;   // true：次に押した駅を降りる駅にする
+const secParts=()=>cfg.sec.split("|");
+function cssColor(c){ const m=/^var\((--[^)]+)\)$/.exec(c); return m?getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim():c; }
+function mixWhite(c,a){ let h=cssColor(c).replace("#",""); if(h.length===3) h=h.split("").map(x=>x+x).join(""); return "#"+[0,2,4].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*a+255*(1-a)).toString(16).padStart(2,"0")).join(""); }
+const isDarkKind=k=>k.color==="var(--kind-futsu)";
+const kindLine=k=>isDarkKind(k)?"#f2f2ee":k.color;
+const kindLit=k=>/普通|各駅/.test(k.label)?"#ffffff":mixWhite(k.color,0.4);
+// 板の並び：本線を1列に、支線は分かれる駅の上に（京急）。JRは1本
+function boardSpec(){
+  const names=ln=>LINES[ln].st.map(t=>t.name);
+  if(cfg.net!=="keikyu") return {main:names(LINE_ORDER[0]),br:[]};
+  const hon=names("本線"), hi=hon.indexOf("堀ノ内");
+  const br=(ln,at)=>{ const a=names(ln); return {at,st:a[0]===at?a.slice(1):a.slice(0,-1).reverse()}; };  // st：分かれる駅に近い順
+  return {main:hon.slice(0,hi+1).concat(names("久里浜線").slice(1)),
+    br:[br("空港線","京急蒲田"),br("大師線","京急川崎"),br("逗子線","金沢八景"),{at:"堀ノ内",st:hon.slice(hi+1)}]};
 }
-// 路線を切り替えたら、駅・よく使う区間・種別・両数・題名を入れ替える
-function netSync(){
-  const n=NETS[cfg.net]; useNet(cfg.net); cfg.sec=n.defSec; fillStations();
-  $("secPresets").innerHTML=n.presets.map(p=>`<button data-p="${p}">${p.replace("|"," → ").replace("羽田空港第1・第2ターミナル","羽田空港")}</button>`).join("");
-  if(!KINDS[cfg.kind]){ cfg.kind=Object.keys(KINDS)[0]; }
-  document.querySelectorAll('[data-k="kind"]').forEach(el=>el.innerHTML=Object.entries(KINDS).map(([k,v])=>`<button aria-pressed="${k===cfg.kind}" data-v="${k}">${v.label}</button>`).join(""));
+// 区間に入る駅と、そこに止まるか
+function secStops(){
+  const [f,t]=secParts(), k=KINDS[cfg.kind], m=new Map();
+  if(!f) return m;
+  if(!t||t===f){ m.set(f,true); return m; }
+  const path=findPath(f,t), seq=[f,...path.map(e=>e.to)];
+  seq.forEach((n,i)=>{ const ln=(path[i]||path[i-1]).line; m.set(n,(k.stops?k.stops.includes(n):true)||ALL_STOP_LINES.has(ln)||ALL_STOP_ST.has(n)||n===f||n===t); });
+  return m;
+}
+function vtext(n,max){ const c=[...n.replace("・","･")], cols=c.length>max?[c.slice(0,Math.ceil(c.length/2)),c.slice(Math.ceil(c.length/2))]:[c];
+  return {len:Math.max(...cols.map(x=>x.length)),two:cols.length>1,html:`<span class="vt">${cols.map(x=>`<span>${x.map(ch=>`<i>${ch}</i>`).join("")}</span>`).join("")}</span>`}; }
+function renderBoard(){
+  const B=$("board"), W=B.clientWidth-12; if(W<=0) return;
+  const spec=boardSpec(), N=spec.main.length, [f,t]=secParts(), k=KINDS[cfg.kind], st=secStops();
+  // 1駅の幅は、指で押せるようにスマホ約20px、タブレット30px以上
+  const C=Math.max(8,Math.floor(W/(W>700?30:19.5))), P=Math.ceil(N/C), per=Math.ceil(N/P);
+  const cw=Math.min(46,W/per), fs=Math.max(11,Math.min(16,cw*0.5)), bfs=Math.max(10,fs*0.84), gap=2;
+  const lit=kindLit(k), lc=kindLine(k);
+  const mh=Math.max(...spec.main.map(n=>vtext(n,6).len))*fs*1.06+12;
+  const bh=spec.br.length?Math.max(...spec.br.flatMap(b=>b.st.map(n=>vtext(n,5).len)))*bfs*1.06+10:0;
+  const cls=n=>st.has(n)?(st.get(n)?"blit":"bpass"):"";
+  const cell=(n,x,y,w,h,f0,max)=>{ const v=vtext(n,max), fz=v.two?Math.min(f0,(w-5)/2):f0;
+    return `<button type="button" class="bc ${cls(n)}" data-st="${n}" aria-label="${n}" style="left:${x+gap/2}px;top:${y}px;width:${w-gap}px;height:${h}px;font-size:${fz.toFixed(1)}px${cls(n)==="blit"?`;background:${lit}`:""}">${v.html}</button>`; };
+  const tag=(n,x,y)=>n===f?`<span class="btag" style="left:${x}px;top:${y}px;background:#2bb04a;color:#06130a">乗る</span>`:n===t?`<span class="btag" style="left:${x}px;top:${y}px;background:#e2483d">降りる</span>`:"";
+  let html="";
+  for(let p=0;p<P;p++){
+    const ms=spec.main.slice(p*per,(p+1)*per);
+    // 支線を置く段と左右（分かれる駅の左に置けなければ右へ。重なるなら上の段へ）
+    const rows=[], place=[];
+    for(const b of spec.br){ const j=ms.indexOf(b.at); if(j<0) continue; const L=b.st.length;
+      const opts=[[j-L,j,true],[j,j+L,false]].filter(([a,c])=>a>=0&&c<=per-1);
+      if(!opts.length) opts.push([0,L,false]);
+      let r=0,o=null; for(;;r++){ rows[r]=rows[r]||[]; o=opts.find(([a,c])=>rows[r].every(([a2,c2])=>c<a2||a>c2)); if(o) break; }
+      rows[r].push(o); place.push({b,j,r,a:o[0],c:o[1],left:o[2]}); }
+    const R=rows.length, pad=R?16:0, top=pad+R*(bh+14), H=top+mh+26, w=cw*per;
+    let cells="", svg="";
+    ms.forEach((n,i)=>{ const x=i*cw, nx=ms[i+1];
+      if(nx){ const on=st.has(n)&&st.has(nx); svg+=`<line x1="${x+cw/2}" y1="${top+mh+6}" x2="${x+cw*1.5}" y2="${top+mh+6}" stroke="${on?lc:"#3a4566"}" stroke-width="${on?6:3}"/>`; }
+      cells+=cell(n,x,top,cw,mh,fs,6)+tag(n,x+cw/2,top+mh+11); });
+    for(const q of place){
+      const names=q.left?q.b.st.slice().reverse():q.b.st, x0=(q.left?q.a:q.a+1)*cw, y=pad+(R-1-q.r)*(bh+14), ly=y+bh+6, jx=q.j*cw+cw/2;
+      names.forEach((n,i)=>{ cells+=cell(n,x0+i*cw,y,cw,bh,bfs,5)+tag(n,x0+i*cw+cw/2,y-16); });
+      const on=st.has(q.b.at)&&st.has(q.b.st[0]);
+      const xa=Math.min(x0+cw/2,jx), xb=Math.max(x0+(names.length-1)*cw+cw/2,jx);
+      svg+=`<path d="M${xa} ${ly} L${xb} ${ly} M${jx} ${ly} L${jx} ${top}" stroke="${on?lc:"#56618a"}" stroke-width="${on?5:3}" fill="none"/>`;
+    }
+    html+=`<div class="bp" style="width:${w}px;height:${H}px"><svg width="${w}" height="${H}">${svg}</svg>${cells}</div>`;
+  }
+  B.innerHTML=html;
+  const n=[...st.values()].filter(Boolean).length;
+  $("secSum").innerHTML=`<span class="tg" style="background:#2bb04a;color:#06130a">乗る</span><b>${nm(f)}</b>→<span class="tg" style="background:#e2483d;color:#fff">降りる</span>`+
+    (t&&t!==f?`<b>${nm(t)}</b><small>${k.label}・停車${n}駅</small>`:`<b style="font-size:14px;color:var(--warn)">降りる駅を押す</b>`);
+}
+function secSync(){ const [f,t]=secParts(); $("start").disabled=!f||!t||f===t; renderBoard(); }
+function pickSt(n){
+  let [f,t]=secParts();
+  if(!pickTo){ f=n; t=""; pickTo=true; }
+  else if(n!==f){ t=n; pickTo=false; }
+  cfg.sec=f+"|"+t; secSync();
+}
+// 最近の乗務（この端末に4件まで）
+const REC_KEY="kq-recent";
+function loadRecent(){ try{ const a=JSON.parse(localStorage.getItem(REC_KEY)||"[]"); return Array.isArray(a)?a.filter(r=>r&&NETS[r.net]&&NETS[r.net].kinds[r.kind]&&typeof r.sec==="string"):[]; }catch(_){ return []; } }
+function saveRecent(){
+  const r={net:cfg.net,kind:cfg.kind,sec:cfg.sec,cars:cfg.cars,crew:cfg.crew,pos:cfg.pos};
+  const a=loadRecent().filter(x=>!(x.net===r.net&&x.kind===r.kind&&x.sec===r.sec)); a.unshift(r);
+  try{ localStorage.setItem(REC_KEY,JSON.stringify(a.slice(0,4))); }catch(_){}
+}
+function renderRecent(){
+  const a=loadRecent(); $("recentF").hidden=!a.length;
+  $("recent").innerHTML=a.map((r,i)=>{ const k=NETS[r.net].kinds[r.kind], [f,t]=r.sec.split("|");
+    return `<button type="button" class="rc" data-i="${i}"><span class="bar" style="background:${LINE_COLOR[r.net]}"></span><div><div class="t">${nm(f)} → ${nm(t)}</div><div class="m">${NET_SHORT[r.net]}・${r.cars}両</div></div><span class="kd" style="background:${k.color};color:${k.fg||"#fff"}${isDarkKind(k)?";outline:1px solid #666":""}">${k.label}</span></button>`; }).join("");
+}
+// 路線を切り替えたら、駅・種別・両数を入れ替える（r：最近の乗務から選んだとき）
+function netSync(r){
+  const n=NETS[cfg.net]; useNet(cfg.net); pickTo=false;
+  cfg.sec=r?r.sec:n.defSec;
+  if(r) cfg.kind=r.kind;
+  if(!KINDS[cfg.kind]) cfg.kind=Object.keys(KINDS)[0];
+  document.querySelectorAll('[data-k="kind"]').forEach(el=>el.innerHTML=Object.entries(KINDS).map(([k,v])=>`<button aria-pressed="${k===cfg.kind}" data-v="${k}"`+
+    (el.classList.contains("kseg")?` style="background:${v.color};color:${v.fg||"#fff"}${isDarkKind(v)?";outline:1px solid #666":""}"`:"")+`>${v.label}</button>`).join(""));
+  if(r&&n.cars.includes(r.cars)) cfg.cars=r.cars;
   if(!n.cars.includes(cfg.cars)) cfg.cars=n.defCars;
-  cfg.crew=n.crew||"two"; segSync();
+  cfg.crew=r&&r.crew?r.crew:(n.crew||"two"); if(r&&r.pos) cfg.pos=r.pos;
   document.querySelector('[data-k="cars"]').innerHTML=n.cars.map(c=>`<button aria-pressed="${c===cfg.cars}" data-v="${c}">${c}</button>`).join("");
-  $("appTitle").textContent="運転士タブレット（GPS連動）";
-  secSync();
+  segSync(); secSync();
 }
 (function initSec(){
-  $("secFrom").addEventListener("change",secSync); $("secTo").addEventListener("change",secSync);
-  $("secSwap").addEventListener("click",()=>{ const a=$("secFrom").value; $("secFrom").value=$("secTo").value; $("secTo").value=a; secSync(); });
-  $("secPresets").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const [a,c]=b.dataset.p.split("|"); $("secFrom").value=a; $("secTo").value=c; secSync(); });
+  $("board").addEventListener("click",e=>{ const b=e.target.closest(".bc"); if(b) pickSt(b.dataset.st); });
+  $("secSwap").addEventListener("click",()=>{ const [f,t]=secParts(); if(!t) return; cfg.sec=t+"|"+f; pickTo=false; secSync(); });
+  $("recent").addEventListener("click",e=>{ const b=e.target.closest(".rc"); if(!b) return; const r=loadRecent()[+b.dataset.i]; if(!r) return;
+    cfg.net=r.net; netSync(r); $("start").scrollIntoView({behavior:"smooth",block:"center"}); });
   $("schedClr").addEventListener("click",()=>{ $("sched").value=""; });
-  netSync();
+  window.addEventListener("resize",()=>{ if(!$("setup").hidden) renderBoard(); });
+  const rc=loadRecent()[0]; if(rc) cfg.net=rc.net; netSync(rc); renderRecent();
 })();
 function geoErrText(e){ return e&&e.code===1?"位置情報が許可されていない。ブラウザの設定で許可して":e&&e.code===3?"位置情報の取得に時間がかかっている":"位置情報が取れない"; }
-// 現在地にいちばん近い駅を乗車駅にする
+// 現在地にいちばん近い駅を乗車駅にする（次に押した駅が降りる駅）
 $("secHere").addEventListener("click",()=>{
   const m=$("hereMsg"); m.hidden=false;
   if(!("geolocation" in navigator)||!window.isSecureContext){ m.textContent="位置情報が使えない（HTTPSで開く）"; return; }
@@ -684,8 +806,8 @@ $("secHere").addEventListener("click",()=>{
   navigator.geolocation.getCurrentPosition(p=>{
     const [px,py]=toXY(p.coords.latitude,p.coords.longitude); let best=null,bd=1e18;
     for(const ln of LINE_ORDER) for(const t of LINES[ln].st){ const [x,y]=toXY(t.lat,t.lon), d=Math.hypot(x-px,y-py); if(d<bd){bd=d;best=t;} }
-    if(bd>3000){ m.textContent=`いちばん近い京急の駅（${best.name}）まで約${(bd/1000).toFixed(1)}km離れている`; return; }
-    $("secFrom").value=best.name; secSync();
+    if(bd>3000){ m.textContent=`いちばん近い駅（${best.name}）まで約${(bd/1000).toFixed(1)}km離れている`; return; }
+    const [,t]=secParts(); cfg.sec=best.name+"|"+(t&&t!==best.name?t:""); pickTo=true; secSync();
     m.textContent=`いちばん近い駅：${best.name}（約${Math.round(bd)}m）`;
   },e=>{ m.textContent=geoErrText(e); },{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
 });
@@ -1263,7 +1385,7 @@ function changeKind(){
   speak(`種別変更、${K.label}、${route[route.length-1].name}行き`,"m");
 }
 $("start").addEventListener("click",()=>{
-  unlockAudio();
+  unlockAudio(); saveRecent(); renderRecent();
   testMode=cfg.src==="test";
   route=buildRoute(); K=KINDS[cfg.kind]; plan=planTimes(route,K);
   mult=testMode?+cfg.speed:1; paused=false; $("pause").setAttribute("aria-pressed","false"); $("pause").textContent="一時停止";
@@ -1335,5 +1457,6 @@ $("back").addEventListener("click",()=>{ closeMenu();
   cancelAnimationFrame(raf); stopGeo(); try{speechSynthesis.cancel()}catch(_){}
   try{ wakeLock&&wakeLock.release(); }catch(_){} wakeLock=null;
   $("runv").hidden=true; $("setup").hidden=false; $("note").hidden=false;
+  renderBoard();  // 乗務中に向きを変えたとき用
 });
 </script>
