@@ -534,7 +534,7 @@ function planTimes(route,k){
   return {ev:s.events,traj:s.traj};
 }
 // ---- バージョン（変更するたびに APP_VERSION と changelog.json の先頭を同じ番号にする） ----
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 const isNewer=(a,b)=>{ const x=String(a).split(".").map(Number), y=String(b).split(".").map(Number); for(let i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
 let upd=null; // {version, items}：新しい版が出ていたら入る。announced=放送済み
 async function checkUpdate(){
@@ -611,12 +611,34 @@ const LAYOUT_NAMBU={"川崎":"U6,=,D5","尻手":"=,U1,D2,=,o3","矢向":"u3,=,U2
 const TAIHI_NAMBU={"矢向":"up","武蔵中原":"both","武蔵溝ノ口":"down","登戸":"up","稲城長沼":"both"};
 // ---- JR京浜東北・根岸線（大宮〜大船）：各駅停車と快速（快速は日中に田端〜田町で一部通過、おおよそ）。下り＝大船方面（南行） ----
 const KH_ALL="大宮,さいたま新都心,与野,北浦和,浦和,南浦和,蕨,西川口,川口,赤羽,東十条,王子,上中里,田端,西日暮里,日暮里,鶯谷,上野,御徒町,秋葉原,神田,東京,有楽町,新橋,浜松町,田町,高輪ゲートウェイ,品川,大井町,大森,蒲田,川崎,鶴見,新子安,東神奈川,横浜,桜木町,関内,石川町,山手,根岸,磯子,新杉田,洋光台,港南台,本郷台,大船".split(",");
-const KH_RAPID_PASS=new Set(["西日暮里","日暮里","鶯谷","御徒町","有楽町","新橋"]);
+// 快速が通過する駅（田端〜浜松町）。御徒町は平日だけ通過し、土休日は止まる
+const KH_RAPID_PASS=["西日暮里","日暮里","鶯谷","御徒町","有楽町","新橋"];
+// 土休日ダイヤか：土日・祝日・振替休日・国民の休日と、年末年始（12/30〜1/3）
+function isHolidayDia(d=new Date()){
+  const y=d.getFullYear(), m=d.getMonth()+1, day=d.getDate(), w=d.getDay();
+  if(w===0||w===6) return true;
+  if((m===12&&day>=30)||(m===1&&day<=3)) return true;
+  const hol=(y,m,day)=>{
+    const w=new Date(y,m-1,day).getDay(), nth=Math.ceil(day/7), q=Math.floor((y-1980)/4);
+    const fixed={"1-1":1,"2-11":1,"2-23":1,"4-29":1,"5-3":1,"5-4":1,"5-5":1,"8-11":1,"11-3":1,"11-23":1};
+    if(fixed[m+"-"+day]) return true;
+    if(w===1&&((m===1&&nth===2)||(m===7&&nth===3)||(m===9&&nth===3)||(m===10&&nth===2))) return true;
+    if(m===3&&day===Math.floor(20.8431+0.242194*(y-1980)-q)) return true;
+    if(m===9&&day===Math.floor(23.2488+0.242194*(y-1980)-q)) return true;
+    return false;
+  };
+  if(hol(y,m,day)) return true;
+  // 振替休日：日曜の祝日のあと、祝日が続く間はその次の平日
+  for(let k=1;k<7;k++){ const p=new Date(y,m-1,day-k); if(!hol(p.getFullYear(),p.getMonth()+1,p.getDate())) break; if(p.getDay()===0) return true; }
+  // 国民の休日：前後の日が祝日
+  const a=new Date(y,m-1,day-1), b=new Date(y,m-1,day+1);
+  return hol(a.getFullYear(),a.getMonth()+1,a.getDate())&&hol(b.getFullYear(),b.getMonth()+1,b.getDate());
+}
 // 各駅停車・快速で共通の走り方（実際の所要時間に合わせた値）
 const KH_RUN={vmax:85,acc:0.55,dwell:40,long:{"東京":55,"横浜":55,"上野":50,"品川":50,"大宮":45}};
 const KINDS_KEIHIN={
   kakueki:{label:"各駅停車",color:"#f2f2ee",fg:"#111",sub:"#00a7db",stops:null,...KH_RUN},
-  kaisoku:{label:"快速",color:"#ff00ff",sub:"#00a7db",stops:KH_ALL.filter(n=>!KH_RAPID_PASS.has(n)),...KH_RUN}};
+  kaisoku:{label:"快速",color:"#ff00ff",sub:"#00a7db",get stops(){ const h=isHolidayDia(); return KH_ALL.filter(n=>!KH_RAPID_PASS.includes(n)||(h&&n==="御徒町")); },...KH_RUN}};
 const SH21="U2,=,D1", SH12="U1,=,D2", YM14="U1,=,o2,o3,=,D4", YM41="U4,=,o3,o2,=,D1";
 // 山手線と並ぶ駅は間の2・3番線が山手線（o）。桜木町は配線略図.net の図で確かめた。上野・新橋・田町は記事が取れず、隣の駅にならった推定
 const LAYOUT_KEIHIN={"大宮":SH21,"さいたま新都心":SH21,"与野":SH12,"北浦和":SH21,"浦和":SH21,"南浦和":"U4,=,u3,d2,=,D1","蕨":SH21,"西川口":SH21,"川口":SH21,"赤羽":SH21,
@@ -752,7 +774,7 @@ function renderBoard(){
   B.innerHTML=html;
   const n=[...st.values()].filter(Boolean).length;
   $("secSum").innerHTML=`<span class="tg" style="background:#2bb04a;color:#06130a">乗る</span><b>${nm(f)}</b>→<span class="tg" style="background:#e2483d;color:#fff">降りる</span>`+
-    (t&&t!==f?`<b>${nm(t)}</b><small>${k.label}・停車${n}駅</small>`:`<b style="font-size:14px;color:var(--warn)">降りる駅を押す</b>`);
+    (t&&t!==f?`<b>${nm(t)}</b><small>${k.label}${cfg.net==="keihin"&&cfg.kind==="kaisoku"?(isHolidayDia()?"（土休日）":"（平日）"):""}・停車${n}駅</small>`:`<b style="font-size:14px;color:var(--warn)">降りる駅を押す</b>`);
 }
 function secSync(){ const [f,t]=secParts(); $("start").disabled=!f||!t||f===t; renderBoard(); }
 function pickSt(n){
