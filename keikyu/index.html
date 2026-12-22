@@ -58,9 +58,10 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--dest-hi);outli
 .li[aria-pressed="true"]{background:var(--dest);border-color:var(--dest-hi)}
 .li[aria-pressed="true"] small{color:#d6e5fb}
 .li.oth{justify-content:space-between;font-weight:400;font-size:15px;padding-inline:14px}
-.lb{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:16px;line-height:1;flex:0 0 auto}
-/* 京急の駅ナンバリングは水色の輪 */
-.lb.ring{background:#fff;border:4px solid #33c2e4;border-radius:50%;font-size:13px}
+/* 路線記号：JRは色の枠に黒い文字、京急は輪に紺の文字、東急は塗りつぶし */
+.lb{width:34px;height:34px;border:4px solid var(--c);border-radius:5px;background:#fff;color:#000;display:grid;place-items:center;font-size:15px;line-height:1;flex:0 0 auto}
+.lb-keikyu{border-radius:50%;color:#001a68;font-size:13px}
+.lb-toyoko{background:var(--c);color:#fff;font-size:17px}
 .veil{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
 .sheet{background:#121823;border:1px solid #334056;border-radius:16px;padding:14px 16px 18px;display:grid;gap:12px;width:min(760px,100%);max-height:100%;overflow:auto}
 .sheet h2{margin:0;font-size:17px;color:var(--fg);letter-spacing:0}
@@ -593,7 +594,7 @@ function planTimes(route,k){
   return {ev:s.events,traj:s.traj};
 }
 // ---- バージョン（変更するたびに APP_VERSION と changelog.json の先頭を同じ番号にする） ----
-const APP_VERSION='1.11.1';
+const APP_VERSION='1.11.2';
 const isNewer=(a,b)=>{ const x=String(a).split(".").map(Number), y=String(b).split(".").map(Number); for(let i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
 let upd=null; // {version, items}：新しい版が出ていたら入る。announced=放送済み
 async function checkUpdate(){
@@ -807,10 +808,11 @@ function srcSync(){
 srcSync();
 
 // ---- 区間選択：停車駅案内ふうの板。駅を押す：1回目が乗る駅、2回目が降りる駅 ----
-const LINE_COLOR={keikyu:"#e5171f",jr:"#1b4f9c",tokaido:"#f0861e",nambu:"#ffd400",keihin:"#00a7db",yamanote:"#9acd32",yokohama:"#7fc342",sagami:"#009793",hachiko:"#a8a39d",hachikod:"#b4aa96",toyoko:"#da0442"};
+// 路線記号（駅ナンバリング）の色
+const LINE_COLOR={keikyu:"#33c2e4",jr:"#1069b4",tokaido:"#f0862b",nambu:"#f2d01f",keihin:"#1daed1",yamanote:"#b1cb39",yokohama:"#b1cb39",sagami:"#009793",hachiko:"#a8a39d",hachikod:"#b4aa96",toyoko:"#da0042"};
 const NET_SHORT={keikyu:"京急線",jr:"横須賀線",tokaido:"東海道線",nambu:"南武線",keihin:"京浜東北線",yamanote:"山手線",yokohama:"横浜線",sagami:"相模線",hachiko:"八高線",hachikod:"八高線",toyoko:"東横線"};
-// 路線記号と文字の色。一覧にはこの順で出す（路線記号のない路線は JR）
-const LINE_MARK={jr:["JO","#fff"],tokaido:["JT","#111"],nambu:["JN","#111"],keihin:["JK","#111"],yamanote:["JY","#111"],yokohama:["JH","#111"],hachiko:["JR","#111","電化"],hachikod:["JR","#111","非電化"],sagami:["JR","#fff"],keikyu:["KK","#001a68"],toyoko:["TY","#fff"]};
+// 路線記号。一覧にはこの順で出す（路線記号のない路線は JR）
+const LINE_MARK={jr:["JO"],tokaido:["JT"],nambu:["JN"],keihin:["JK"],yamanote:["JY"],yokohama:["JH"],hachiko:["JR","電化"],hachikod:["JR","非電化"],sagami:["JR"],keikyu:["KK"],toyoko:["TY"]};
 const nm=n=>(n||"").replace("ターミナル","");
 let pickTo=false;   // true：次に押した駅を降りる駅にする
 const secParts=()=>cfg.sec.split("|");
@@ -913,8 +915,8 @@ function nearLines(lat,lon){
   return a.filter(n=>n.d<=Math.max(800,d0+400)).sort((p,q)=>rank(p.net)-rank(q.net)||p.d-q.d);
 }
 function lineBtn(net){
-  const [m,c,sub]=LINE_MARK[net], ring=net==="keikyu", n=near.find(x=>x.net===net), t=[sub,n?`${nm(n.name)} ${distTxt(n.d)}`:""].filter(Boolean).join("・");
-  return `<button type="button" class="li${n?" near":""}" data-net="${net}" aria-pressed="${net===cfg.net}"><span class="lb${ring?" ring":""}" style="${ring?"":`background:${LINE_COLOR[net]};`}color:${c}">${m}</span><span>${NET_SHORT[net]}${t?`<small>${t}</small>`:""}</span></button>`;
+  const [m,sub]=LINE_MARK[net], n=near.find(x=>x.net===net), t=[sub,n?`${nm(n.name)} ${distTxt(n.d)}`:""].filter(Boolean).join("・");
+  return `<button type="button" class="li${n?" near":""}" data-net="${net}" aria-pressed="${net===cfg.net}"><span class="lb lb-${net}" style="--c:${LINE_COLOR[net]}">${m}</span><span>${NET_SHORT[net]}${t?`<small>${t}</small>`:""}</span></button>`;
 }
 function renderLines(){
   // 「ほかの路線」と合わせて、幅の広い画面は1段、狭い画面は2段に収まる数だけ出す
