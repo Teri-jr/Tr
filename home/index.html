@@ -51,7 +51,7 @@ body.portrait #eew .map{height:56vh}
 body.portrait #eew canvas{width:100%!important;height:100%!important;object-fit:cover}
 body.portrait #eew .p{border-left:0;border-top:4px solid #ff3b3b}
 body.portrait #eew .row1{flex-wrap:wrap}
-body.portrait #eew .hd{padding:10px 14px;gap:8px;align-items:center}body.portrait #eew .hd b{font-size:22px;white-space:nowrap}body.portrait #eew .hd span{font-size:13px;white-space:nowrap}body.portrait #eew .hd .x{white-space:nowrap}
+body.portrait #eew .hd{padding:10px 14px;gap:8px;align-items:center}body.portrait #eew .hd b{font-size:22px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}@media (max-width:600px){body.portrait #eew .hd b{font-size:17px;letter-spacing:0}body.portrait #eew .hd span{display:none}body.portrait #eew .hd .x{padding:2px 8px;font-size:13px}body.portrait #eew .hd .x+.x{margin-left:0}}body.portrait #eew .hd span{font-size:13px;white-space:nowrap}body.portrait #eew .hd .x{white-space:nowrap}
 body.portrait #eew .bd{padding:16px}body.portrait #eew .act div{font-size:20px}
 body.portrait #eew .sh{font-size:100px;min-width:110px}
 body.portrait #eew .cd .v{font-size:64px}
@@ -236,6 +236,7 @@ body.editing #nowband{display:none}
 #full[hidden]{display:none}
 .fhead{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--rule)}
 .fhead b{font-size:17px}.fhead .fhint{font-size:12px;color:var(--sub);margin-left:auto}body:not(.rail) .fhint[hidden]~#fullClose{margin-left:auto}
+#fullTabs{min-width:0;overflow-x:auto;scrollbar-width:none}#fullTabs::-webkit-scrollbar{display:none}.fhead .gear{flex:none}#fullTabs [data-fa=cdi]{max-width:130px;overflow:hidden;text-overflow:ellipsis}
 #fullTabs .fvtabs{gap:0;flex-wrap:nowrap;border:1px solid var(--rule)}#fullTabs .fvtabs button{border:0;padding:5px 14px;font-size:13px;min-width:0;color:var(--sub);white-space:nowrap}#fullTabs .fvtabs button+button{border-left:1px solid var(--rule)}#fullTabs .fvtabs button.on{background:var(--ink);color:var(--bg);font-weight:700}
 .fbody{flex:1;min-height:0;display:flex;overflow:auto}
 #full .tile{flex:1;border:0;zoom:1.6;padding:20px 28px;overflow:auto;display:flex;flex-direction:column}
@@ -333,7 +334,7 @@ body.portrait .hol li{grid-template-columns:70px 1fr auto}body.portrait .hol .hn
 .sched li{display:grid;grid-template-columns:52px 46px 3px 1fr;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14.5px}
 .sched li:last-child{border:0}
 .sched .dd{color:var(--sub);font-family:var(--num);font-size:16px}
-.sched .tm{font-family:var(--num);font-size:17px}
+.sched .tm{font-family:var(--num);font-size:17px;white-space:nowrap}.sched .tm.to{font-size:14.5px}
 .sched i{height:16px;background:var(--blue)}
 .sched .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -395,13 +396,13 @@ body.editing .page .tile .tdel{pointer-events:auto}
 .demo-tag{background:#fff;color:#000;font-weight:900;padding:1px 8px;font-size:12px}
 
 /* 緊急地震速報 全画面 */
-#eew{position:absolute;inset:0;z-index:10;background:#0b0c0e;color:#fff;display:grid;grid-template-columns:640px 1fr}
+#eew{position:absolute;inset:0;z-index:10;background:#0b0c0e;color:#fff;display:grid;grid-template-columns:640px minmax(0,1fr);grid-template-rows:minmax(0,1fr)} /* 行の高さは画面ぶんに固定(中身が多いと下がはみ出していたため) */
 #eew .map{position:relative;overflow:hidden}
 #eew canvas{width:640px;height:820px;display:block}
 #eew .lg{position:absolute;left:14px;bottom:14px;background:rgba(11,12,14,.85);padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
 #eew .lg i{display:inline-block;width:14px;height:14px;margin-right:4px;vertical-align:-2px}
 #eew .wv{position:absolute;left:14px;top:14px;background:rgba(11,12,14,.85);padding:8px 12px;font-size:13px;line-height:1.7}
-#eew .p{display:flex;flex-direction:column;border-left:4px solid #ff3b3b;min-width:0}
+#eew .p{display:flex;flex-direction:column;border-left:4px solid #ff3b3b;min-width:0;min-height:0}
 #eew .hd{background:#ff3b3b;padding:14px 24px;display:flex;align-items:baseline;gap:14px}
 #eew .hd b{font-size:30px;font-weight:900;letter-spacing:.04em;white-space:nowrap}
 #eew .hd span{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -424,7 +425,7 @@ body.editing .page .tile .tdel{pointer-events:auto}
 #eew .ft{font-size:12px;color:#8a9097}
 #eew .sh.plain{background:transparent;color:#fff;border:3px solid #fff}
 #eew .sh.none{font-size:22px;background:#2a2d32;color:#b9bec5;display:flex;align-items:center;justify-content:center;height:150px;font-family:var(--jp)}
-#eew .p.info{border-left-color:#ff9a3a}#eew .p.info .hd{background:#ff9a3a;color:#141413}#eew .p.info .hd .x{border-color:#141413}
+#eew .p.info{border-left-color:#ff9a3a}body:not(.portrait) #eew .p.info .hd b{font-size:27px}#eew .p.info .hd{background:#ff9a3a;color:#141413}#eew .p.info .hd .x{border-color:#141413}
 /* 緊急地震速報の段階:strong 強い / mid 中くらい / weak 弱い / far 遠く(ほぼ揺れない) */
 #eew .p{--lv:#ff3b3b;--lvtx:#fff;border-left-color:var(--lv)}
 #eew .p .hd{background:var(--lv);color:var(--lvtx)}#eew .p .hd .x{border-color:var(--lvtx);color:var(--lvtx)}
@@ -923,6 +924,8 @@ body.night .rm .rb{top:31px;height:6px;border-radius:3px}
 .ta-co.big .ta-bx b{font-weight:900}.ta-co.big .ta-bx>span{font-size:15.5px}
 .ta-bx.past,.ta-bx.off{background:none;box-shadow:inset 0 0 0 1px var(--rule)}.ta-bx.past b,.ta-bx.past>span{color:var(--dim)}.ta-bx.off b,.ta-bx.off>span{color:var(--sub);font-weight:500}.ta-co.big .ta-bx.past b{font-weight:500}
 .ta-bx.cur{box-shadow:inset 0 0 0 2px var(--ink)}.ta-bx.cur u{position:absolute;left:2px;right:2px;bottom:2px;height:5px;background:var(--track);text-decoration:none}.ta-bx.cur u i{display:block;height:100%;background:var(--red)}
+.ta-co.big .ta-bx.tw>span{font-size:13px;line-height:1.3;display:block}
+.ta-bx.lo{padding:5px 12px;display:flex;align-items:baseline;gap:8px}.ta-bx.lo b{flex:0 1 auto;min-width:0}.ta-bx.lo>span{flex:1 0 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .ta-hm{position:absolute;left:0;font-family:var(--num);font-size:15px;color:var(--sub);line-height:1.25;padding-top:7px}.ta-hm b{display:block;font-size:27px;font-weight:600;color:var(--ink);line-height:1.1}.ta-hm.lu{font-family:var(--jp);font-size:14px;padding:0;transform:translateY(-50%);white-space:nowrap}
 .ta-ft{height:62px;flex:none;border-top:1px solid var(--rule);display:flex;align-items:center;gap:12px;font-size:17px;white-space:nowrap}.ta-ft .q{color:var(--sub);font-size:15px;flex:none}.ta-ft b{font-weight:700}.ta-ft .br{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.ta-ft .br b{margin-right:8px}.ta-ft .br .q{margin-right:20px}
 /* 輪の時計(標準モード):12時間の輪に、授業・勉強・予定の時間を色で出す。大きさは --rs(輪の直径)、文字は --k(452px を1とした倍率) */
@@ -931,6 +934,7 @@ body.night .rm .rb{top:31px;height:6px;border-radius:3px}
 .rg text{font-family:var(--num)}
 .rg-n,.rg-l{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;line-height:1.2}
 .rg-n{bottom:calc(100% - var(--cy,50%) + 65px*var(--k));font-size:calc(25px*var(--k));font-weight:900}
+.rg-n span{display:inline-block}
 .rg-l{top:calc(var(--cy,50%) + 50px*var(--k));font-size:calc(17px*var(--k));font-weight:700;height:calc(46px*var(--k));line-height:calc(46px*var(--k))}
 .rg-l em{font-style:normal;font-family:var(--num);font-weight:600;font-size:calc(46px*var(--k));color:var(--red);margin:0 .1em}.rg-l.s{color:var(--sub);font-weight:500}
 .rg-c{position:absolute;font-size:14px;color:var(--sub);line-height:1.5}.rg-c strong{display:block;font-size:19px;font-weight:700;color:var(--ink);line-height:1.3}.rg-c .hd{color:var(--red)}
@@ -966,7 +970,7 @@ body.night .rm .rb{top:31px;height:6px;border-radius:3px}
 .cdroute .st{position:absolute;top:0}
 .cdroute .st .dot{width:24px;height:24px;border-radius:50%;background:var(--bg);border:5px solid var(--ink);margin:6px 0 0}
 .cdroute .st.end .dot{border-radius:3px;border-color:var(--red)}
-.cdroute .st .nm{font-size:15px;font-weight:700;margin-top:8px;white-space:nowrap}.cdroute .st .dd{font-family:var(--num);font-size:16px;color:var(--sub);white-space:nowrap}
+.cdroute .st .nm{font-size:15px;font-weight:700;margin-top:8px;white-space:nowrap;max-width:98px;overflow:hidden;text-overflow:ellipsis}.cdroute .st .dd{font-family:var(--num);font-size:16px;color:var(--sub);white-space:nowrap}
 .cdroute .now{position:absolute;left:0;top:2px;width:36px;height:32px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,78% 0,100% 50%,78% 100%,0 100%)}
 /* 全画面 3g 次の休み(発車標風) */
 .v3hol{flex:1;min-height:0;display:flex;flex-direction:column;padding:26px 36px;overflow:hidden}
@@ -1194,7 +1198,7 @@ body.rail:not(.portrait) #full .ftabs .fvtabs button.tadd{border:2px solid #f5b3
 .trip .ln{position:absolute;left:4%;right:4%;top:44px;height:12px;background:var(--rl,#ff5b3a)}.trip .ln i{position:absolute;left:0;top:0;bottom:0;background:#3a3833}
 .tst{position:absolute;top:32px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;width:150px}
 .tst .d{width:34px;height:34px;border-radius:50%;background:#141413;border:7px solid #ece8df}.tst.goal .d{border-radius:5px;border-color:var(--rl,#ff5b3a);width:40px;height:40px;margin-top:-3px}.tst.now .d{border-color:var(--rl,#ff5b3a)}
-.tst .nm{position:absolute;top:-30px;font-size:16px;font-weight:700;white-space:nowrap}.tst .t{margin-top:6px;font-size:17px;color:#8d8a83}.tst.goal .nm{font-size:20px;color:var(--rl,#ff5b3a)}.tst.now .nm{color:var(--rl,#ff5b3a)}
+.tst .nm{position:absolute;top:-30px;font-size:16px;font-weight:700;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.tst.lg .nm{right:0;max-width:300px}.tst .t{margin-top:6px;font-size:17px;color:#8d8a83}.tst.goal .nm{font-size:20px;color:var(--rl,#ff5b3a)}.tst.now .nm{color:var(--rl,#ff5b3a)}
 /* やること(発車標) */
 .dep2{position:absolute;inset:0;background:#0f0f0e;display:flex;flex-direction:column}
 .dep2 .h,.dep2 .trow{display:grid;grid-template-columns:76px 120px 150px 1fr 120px;align-items:center;column-gap:8px;padding:0 20px}
@@ -1234,7 +1238,7 @@ div.slv{position:absolute;inset:0;display:grid;grid-template-columns:1fr 420px}
 .mtk{background:#e9eef0;color:#1c2a33;border-radius:4px;padding:10px 16px;position:relative;background-image:repeating-linear-gradient(45deg,rgba(64,110,140,.08) 0 2px,transparent 2px 9px),repeating-linear-gradient(-45deg,rgba(64,110,140,.08) 0 2px,transparent 2px 9px)}
 .mtk:before,.mtk:after{content:"";position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#141413;transform:translateY(-50%)}.mtk:before{left:-8px}.mtk:after{right:-8px}
 .mtk .r1{display:flex;align-items:center;gap:10px;font-size:11.5px;font-weight:700;white-space:nowrap}.mtk .r1 b{border:1.5px solid #1c2a33;padding:0 8px;letter-spacing:.2em;font-size:12px}.mtk .r1 .n{margin-left:auto;font-size:13px}
-.mtk .r2{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px;gap:8px}.mtk .r2 .to{font-size:26px;font-weight:900;min-width:0;flex:1;white-space:nowrap;overflow:hidden}.mtk .r2 .to span{display:block}.mtk .r2 .to small{display:block;font-size:11.5px;font-weight:500;color:#4b5a63}
+.mtk .r2{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px;gap:8px}.mtk .r2 .to{font-size:26px;font-weight:900;min-width:0;flex:1;white-space:nowrap;overflow:hidden}.mtk .r2 .to span{display:block;overflow:hidden;text-overflow:ellipsis}.mtk .r2 .to small{display:block;font-size:11.5px;font-weight:500;color:#4b5a63}
 .mtk .r2 .v{font-size:64px;line-height:.9;font-weight:700;color:#c8341b;flex:none}.mtk .r2 .v small{font-size:16px;font-weight:900;color:#1c2a33;margin-left:3px;font-family:"Zen Kaku Gothic New",sans-serif}
 .rv-cd>div{cursor:pointer}.rv-cd{grid-template-columns:1.25fr 1fr!important}
 .hol .k{font-size:12px;color:#8d8a83;font-weight:700;letter-spacing:.1em}.hol .v{font-size:52px;line-height:1;font-weight:500}.hol .v small{font:700 15px "Zen Kaku Gothic New",sans-serif;color:#8d8a83;margin-left:4px}.hol .d{font-size:12.5px;color:#8d8a83;margin-top:2px}
@@ -1323,7 +1327,7 @@ body.portrait .v2sl3 .r .v2wkc{height:220px;min-height:220px;align-items:stretch
 body.portrait .ta{display:block;padding:0 14px}body.portrait .ta-inf{height:auto;flex-wrap:wrap;gap:4px 18px;padding:12px 0}body.portrait .ta-inf .c{font-size:54px;margin-right:0}body.portrait .ta-inf .z{margin-left:0}body.portrait .ta-inf .z b{font-size:44px}body.portrait .ta-inf .x{margin-left:0;padding:0;text-align:left;width:100%}
 body.portrait .ta-wk{height:640px;gap:0 6px}body.portrait .ta-bx{padding:6px 7px}body.portrait .ta-bx b{font-size:15px!important;word-break:break-all}body.portrait .ta-co.big .ta-bx b{font-size:18px!important}body.portrait .ta-bx b span{font-size:inherit!important}
 body.portrait .ta-ft{height:auto;flex-wrap:wrap;padding:12px 0}body.portrait .ta-ft .br{flex-basis:100%;white-space:normal}
-@media (max-width:600px){body.portrait .ta-wk{gap:0 4px}body.portrait .ta-bx{padding:4px}body.portrait .ta-bx b{font-size:11px!important}body.portrait .ta-co.big .ta-bx b{font-size:14px!important}body.portrait .ta-co.big .ta-bx>span{font-size:11px}body.portrait .ta-hm b{font-size:20px}body.portrait .ta-hm{font-size:12px}body.portrait .ta-hm.lu{font-size:10px}body.portrait .ta-hh{font-size:14px}body.portrait .ta-hh small{font-size:10px}body.portrait .ta-co.big .ta-hh{font-size:14px;gap:4px}body.portrait .ta-co.big .ta-hh small{font-size:11px}}
+@media (max-width:600px){body.portrait .ta-wk{gap:0 4px}body.portrait .ta-bx{padding:4px}body.portrait .ta-bx b{font-size:11px!important}body.portrait .ta-co.big .ta-bx b{font-size:14px!important}body.portrait .ta-co.big .ta-bx b.lng{font-size:11px!important}body.portrait .ta-co.big .ta-bx>span{font-size:11px}body.portrait .ta-hm b{font-size:20px}body.portrait .ta-hm{font-size:12px}body.portrait .ta-hm.lu{font-size:10px}body.portrait .ta-hh{font-size:14px}body.portrait .ta-hh small{font-size:10px}body.portrait .ta-co.big .ta-hh{font-size:14px;gap:4px}body.portrait .ta-co.big .ta-hh small{font-size:11px}}
 body.portrait .clockt.ringon{height:calc(var(--rs) + 84px);flex:none}
 body.portrait .rgf{padding:0 14px 20px}body.portrait .rgf .rg{position:relative;inset:auto;height:calc(var(--rs) + 16px)}body.portrait .rg-li{position:static;width:auto;margin:10px 0}
 body.portrait .rgf .rg-c,body.portrait .rg-pm{position:static;transform:none;width:auto;text-align:left;margin-top:14px}
@@ -1430,7 +1434,7 @@ body:not(.portrait):not(.newl):not(.editing) #colC>.tile:not(#clockTile){flex:no
 
 <script>
 'use strict';
-const APP_VERSION = '2.38.0'; // 変えたら changelog.json の先頭も同じ番号にする
+const APP_VERSION = '2.38.1'; // 変えたら changelog.json の先頭も同じ番号にする
 
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
@@ -1596,6 +1600,7 @@ function fit() {
     st.style.transform = `translate(${sx}px,${top + sy}px) scale(${s})`;
   }
   if (typeof fitClock === 'function') requestAnimationFrame(fitClock);
+  if (wasP !== portrait && fullK && !$('fullBody').contains(document.activeElement)) renderFullView(); // 開いたまま iPad を回したら、すぐ新しい向きの大きさで描き直す
 }
 addEventListener('resize', fit);
 
@@ -1748,7 +1753,8 @@ function renderNight(st, d) {
   setHtml($('nvSL'), sl);
   // 右の3枚・下の3枚:設定の「モードごとの設定」で選んだ中身
   const N = cfg.modeOpt.night;
-  setHtml($('nvSide'), N.side.filter(k => k !== 'none').map(k => nightCard(k, 'side')).join(''));
+  { const S = $('nvSide'), h = N.side.filter(k => k !== 'none').map(k => nightCard(k, 'side')).join('');
+    if (S._h !== h) { setHtml(S, h); for (let g = 0; g < 12 && S.scrollHeight > S.clientHeight + 1; g++) { const li = S.querySelectorAll('.todo li'); if (li.length < 4) break; li[li.length - 1].remove(); } } } // 入りきらないときは、やることを下から減らす(件数は見出しに出る)
   setHtml($('nvRow2'), N.bottom.filter(k => k !== 'none').map(k => nightCard(k, 'bottom')).join(''));
 }
 
@@ -1783,7 +1789,7 @@ function renderRail(st, d) {
   if (doorPm) { $('rvPT').textContent = P.txt; $('rvPS').textContent = pmState(P); [...$('rvPC').children].forEach((c, i) => c.classList.toggle('f', i < P.done)); }
   if (!doorPm) setHtml($('rvDoor'), railDoor(R.door)); // 時計の横の枠:設定で選んだ中身
   { const ks = R.cd.filter(k => k !== 'none'); $('rvCd').classList.toggle('one', ks.length === 1); $('rvCd').hidden = !ks.length;
-    setHtml($('rvCd'), ks.map(k => `<div data-open="${SLOT_OPEN[k]}">${railSmall(k)}</div>`).join('')); }
+    setHtml($('rvCd'), ks.map(k => `<div data-open="${SLOT_OPEN[k]}">${railSmall(k)}</div>`).join('')); $('rvCd').querySelectorAll('[data-fit]').forEach(e => fitText(e, +e.dataset.fit)); } // きっぷの長い名前は、枠に入る大きさに
   { const V = $('railView'); V.classList.toggle('rr-swap', R.right === 'sl-todo'); V.classList.toggle('rr-notodo', R.right === 'sl'); V.classList.toggle('rr-nosl', R.right === 'todo'); }
   // 駅名標:いまの授業
   let no = '--', k = '', nm = '', tm = '', lf = '', l = '', c = '', r = '';
@@ -2245,18 +2251,22 @@ function ringSize() {
   return r >= 320 ? Math.floor(r) : 0;
 }
 // 幅 w に入る大きさの文字にする。lines = 2 なら、長い名前は切れ目(空白・漢字とカタカナの間)で2行に
-function nameFit(t, w, fs, lines) {
-  t = String(t || ''); const len = x => [...x].reduce((a, c) => a + (/[ -~]/.test(c) ? .56 : 1), 0) || 1;
+const nameLen = x => [...String(x || '')].reduce((a, c) => a + (/[ -~]/.test(c) ? .56 : 1), 0) || 1; // 全角で何文字ぶんか
+function nameFit(t, w, fs, lines, th = .72) { // th = 1行だと fs のこの割合より小さくなるときに、2行にする
+  t = String(t || ''); const len = nameLen;
   let L = [t];
-  if (lines === 2 && w / len(t) < fs * .72) { // 少し小さくすれば1行に入るなら、折らない
+  if (lines === 2 && w / len(t) < fs * th) { // 少し小さくすれば1行に入るなら、折らない
     const c = [...t], cand = [];
     for (let i = 1; i < c.length; i++) { const sp = /\s/.test(c[i]), kj = /[一-龠々]/.test(c[i - 1]) && /[ァ-ヶ]/.test(c[i]); if (sp || kj) cand.push([c.slice(0, i).join(''), c.slice(i).join('').trim()]); }
     if (!cand.length) { const h = Math.ceil(c.length / 2); cand.push([c.slice(0, h).join(''), c.slice(h).join('')]); }
     L = cand.sort((a, b) => Math.max(...a.map(len)) - Math.max(...b.map(len)))[0];
   }
-  return `<span style="font-size:${Math.max(11, Math.min(fs, Math.floor(w / Math.max(...L.map(len)) * 2) / 2))}px">${L.map(esc).join('<br>')}</span>`;
+  const f = Math.max(11, Math.min(fs, Math.floor(w / Math.max(...L.map(len)) * 2) / 2));
+  L = L.map(x => { if (len(x) * f <= w + 1) return x; const c = [...x]; while (c.length > 1 && (len(c.join('')) + 1) * f > w) c.pop(); return c.join('') + '…'; }); // いちばん小さくしても入らない長さ
+  return `<span style="font-size:${f}px">${L.map(esc).join('<br>')}</span>`;
 }
 const ringLeft = m => { m = Math.max(0, Math.ceil(m)); return m >= 60 ? `あと<em>${Math.floor(m / 60)}</em>時間${m % 60 ? `<em>${m % 60}</em>分` : ''}` : `あと<em>${m}</em>分`; };
+const ringT = x => fmtMin(((Math.round(x.a) % 1440) + 1440) % 1440); // 前の日から続くもの(23:30 など)も時刻で出す
 function ringData(d, st, sc) {
   const m = minOfDay(d), B = sc ? slBrief(sc) : null, off = sc ? slOff() : 0, all = [];
   const school = isSchoolDay(d) && st.ps.length > 0 && st.mode !== 'after' && st.mode !== 'off' && !(st.mode === 'before' && B && B.run);
@@ -2266,17 +2276,17 @@ function ringData(d, st, sc) {
     if (st.post) all.push({ k: 'sm', a: st.post[1], b: st.post[2], name: st.post[0] });
   } else if (sc) sc.rows.forEach((r, i) => all.push({ k: 'sl', a: r.s - off, b: Math.max(r.e, r.s + 1) - off, n: i + 1, name: r.t.name, c: RING_COL[i % 7], on: r.st === 'done' ? 2 : r.st === 'run' ? 1 : 0 }));
   const t0 = sod(d).getTime();
-  eventsOn(d).filter(e => !e.allDay).forEach(e => { const a = (new Date(e.start) - t0) / 60000, b = (new Date(e.end) - t0) / 60000; all.push({ k: 'ev', a, b: Math.max(b, a + 10), name: e.title, c: 'var(--ink)' }); });
+  eventsOn(d).filter(e => !e.allDay).forEach(e => { const a = (new Date(e.start) - t0) / 60000, b = (new Date(e.end) - t0) / 60000; if (b - a < 720) all.push({ k: 'ev', a, b: Math.max(b, a + 10), name: e.title, c: 'var(--ink)' }); });
   for (const x of all) if (x.on == null) x.on = m >= x.b ? 2 : m >= x.a ? 1 : 0; // 0 これから / 1 いま / 2 すんだ
   // 輪に置く順:いま → これから(近い順) → すんだもの(新しい順)
   const ev1 = x => x.k === 'ev' ? 1 : 0, segs = [], ord = [...all.filter(x => x.on === 1).sort((x, y) => ev1(x) - ev1(y)), ...all.filter(x => x.on === 0 && x.a < m + 720).sort((x, y) => ev1(x) - ev1(y) || x.a - y.a), ...all.filter(x => x.on === 2 && x.b > m - 720).sort((x, y) => ev1(x) - ev1(y) || y.b - x.b)];
   for (const x of ord) {
-    let same = false, other = false;
-    for (const y of segs) for (const k of [-1440, -720, 0, 720, 1440]) if (x.a + k < y.b - .5 && x.b + k > y.a + .5) { if (k) other = true; else same = true; }
-    if (other) continue;
+    let same = false, other = false, line = false; // same = 同じ時間に重なる / other = 12時間ずれて同じ場所 / line = 細い線どうしが12時間ずれて同じ場所
+    for (const y of segs) for (const k of [-1440, -720, 0, 720, 1440]) if (x.a + k < y.b - .5 && x.b + k > y.a + .5) { if (y.thin) line = line || k !== 0; else if (k) other = true; else same = true; }
+    if (other || (same && line)) continue;
     segs.push(same ? { ...x, thin: true } : x); // 同じ時間に重なる予定は、外側の細い線にする
   }
-  const main = all.filter(x => x.k !== 'sm'), fut = main.filter(x => x.on === 0).sort((x, y) => x.a - y.a), T = x => fmtDay(Math.round(x.a));
+  const main = all.filter(x => x.k !== 'sm'), fut = main.filter(x => x.on === 0).sort((x, y) => x.a - y.a), T = ringT;
   const nd = nextSchoolDay(d), p0 = periodsMin(nd)[0], tom = p0 ? [`${dayLabel(d, nd)} ${fmtMin(p0[0])}`, subjOf(nd, 0) || '1限', '1限'] : null;
   const end = st.post ? st.post[2] : st.ps.length ? st.ps[st.ps.length - 1][1] : null, sub = i => subjOf(d, i) || `${i + 1}限`;
   const R = { segs, all: main, m, school, name: '', left: null, line: '', bl: null, br: null, end };
@@ -2291,10 +2301,10 @@ function ringData(d, st, sc) {
     if (!R.bl) R.bl = end != null ? ['今日の帰り', fmtMin(end)] : ['今日', `${st.ps.length}時間`];
     return R;
   }
-  const run = all.find(x => x.k === 'sl' && x.on === 1), ev = all.find(x => x.k === 'ev' && x.on === 1), wait = fut.find(x => x.k === 'sl'), due = wait && wait.a <= m + .5; // due = 始める時刻を過ぎているのに、まだ始めていない
-  const next = fut.filter(x => !(due && x.k === 'sl')), slb = i => ['StudyLine', `${sc.rows.length}つのうち${i}つめ`], nx = (x, y) => x ? [`つぎ ${T(x)}`, x.name, y ? `そのあと ${T(y)} ${y.k === 'sl' && x.k !== 'sl' ? '勉強' : y.name}` : x.k === 'sl' ? `${Math.round(x.b - x.a)}分` : ''] : tom;
+  const run = all.find(x => x.k === 'sl' && x.on === 1), ev = all.find(x => x.k === 'ev' && x.on === 1), wait = fut.find(x => x.k === 'sl'), due = !run && wait && wait.a <= m + .5; // due = 始める時刻を過ぎているのに、まだ始めていない
+  const next = fut.filter(x => !(due && x.k === 'sl')), slb = i => ['StudyLine', `${sc.rows.length}つのうち${i}つめ`], nx = (x, y) => x ? [run && x.k === 'sl' && x.a <= m + 1 ? 'つぎ' : `つぎ ${T(x)}`, x.name, y ? `そのあと ${T(y)} ${y.k === 'sl' && x.k !== 'sl' ? '勉強' : y.name}` : x.k === 'sl' ? `${Math.round(x.b - x.a)}分` : ''] : tom;
   if (run) { R.name = run.name; const l = run.b - m; if (l > .05) R.left = l; else R.line = '予定の時間を過ぎました'; R.bl = slb(run.n); R.br = nx(next[0]); }
-  else if (ev) { R.name = ev.name; R.left = ev.b - m; R.bl = ['いまの予定', `${T(ev)}–${fmtDay(Math.round(ev.b))}`]; R.br = nx(next[0]); }
+  else if (ev) { R.name = ev.name; R.left = ev.b - m; R.bl = ['いまの予定', `${T(ev)}–${ringT({ a: ev.b })}`]; R.br = nx(next[0]); }
   else if (next.length) { R.name = `${next[0].name}まで`; R.left = next[0].a - m; R.br = nx(next[0], next[1]); }
   else if (due) { R.name = wait.name; R.line = 'まだ始めていません'; R.bl = slb(wait.n); R.br = tom; }
   else { R.name = sc && B.allDone ? '今日の勉強はおわり' : st.mode === 'after' ? '今日の授業はおわり' : '今日はお休み'; R.br = tom; }
@@ -2317,7 +2327,7 @@ function ringSvg(R) {
   const p1 = P(216, A(m)), p2 = P(296, A(m));
   return `<svg viewBox="0 0 640 640" aria-hidden="true">${h}<path d="M${p1}L${p2}" stroke="var(--bg)" stroke-width="12"/><path d="M${p1}L${p2}" stroke="var(--red)" stroke-width="6"/></svg>`;
 }
-const ringMid = (R, k) => `<div class="rg-n">${nameFit(R.name, 262 * k, 25 * k)}</div><div class="rg-l ${R.left == null ? 's' : ''}">${R.left == null ? esc(R.line) : ringLeft(R.left)}</div>`;
+const ringMid = (R, k) => `<div class="rg-n">${nameLen(R.name) > 14.5 ? nameFit(R.name, 225 * k, 17 * k, 2, 1) : nameFit(R.name, 262 * k, 25 * k)}</div><div class="rg-l ${R.left == null ? 's' : ''}">${R.left == null ? esc(R.line) : ringLeft(R.left)}</div>`;
 const ringNote = (cls, x, w, fs) => x ? `<div class="rg-c ${cls}">${esc(x[0])}<strong>${nameFit(x[1], w, fs, 2)}</strong>${x[2] ? nameFit(x[2], w + 34, fs > 20 ? 16 : 14) : ''}</div>` : '';
 const ringDate = d => `${d.getMonth() + 1}月${d.getDate()}日<strong>${WD[d.getDay()]}曜日</strong>${HOLIDAYS[ymd(d)] ? `<span class="hd">${esc(HOLIDAYS[ymd(d)])}</span>` : ''}`;
 function renderRing(d, st) {
@@ -2602,7 +2612,8 @@ function renderSched() {
     else h += '<ul>' + list.map(e => {
       const s = new Date(e.start), dl = dayDiff(now(), s);
       const lab = dl <= 0 ? '今日' : dl === 1 ? '明日' : md(s);
-      return `<li><span class="dd">${lab}</span><span class="tm">${e.allDay ? '終日' : `${s.getHours()}:${pad(s.getMinutes())}`}</span><i style="${e.color ? `background:${esc(EV_COLORS[e.color] || e.color)}` : ''}"></i><span class="tx">${esc(e.title)}</span></li>`;
+      const tm = evHM(e, dl < 0 ? now() : s);
+      return `<li><span class="dd">${lab}</span><span class="tm ${tm[0] === '〜' ? 'to' : ''}">${tm}</span><i style="${e.color ? `background:${esc(EV_COLORS[e.color] || e.color)}` : ''}"></i><span class="tx">${esc(e.title)}</span></li>`;
     }).join('') + '</ul>';
   }
   T.innerHTML = h;
@@ -2892,7 +2903,7 @@ function fmtLeft(ms, short) {
 }
 const evKey = e => e.start + '|' + e.title;
 const nextTimed = () => upcoming().filter(e => !e.allDay && new Date(e.start).getTime() > nowMs());
-const evWhen = e => { const s = new Date(e.start), t = new Date(e.end); return `${dayLabel(now(), s)} ${s.getHours()}:${pad(s.getMinutes())}${t > s ? ` 〜 ${t.getHours()}:${pad(t.getMinutes())}` : ''}`; };
+const evWhen = e => { const s = new Date(e.start), t = new Date(e.end); return `${dayLabel(now(), s)} ${s.getHours()}:${pad(s.getMinutes())}${t > s ? ` 〜 ${evMulti(e) ? md(t) + ' ' : ''}${t.getHours()}:${pad(t.getMinutes())}` : ''}`; };
 function renderSoonTile() {
   const l = nextTimed();
   if (!cfg.gasUrl) return '<h3>次の予定まで</h3><p class="empty">「設定」→「連携」で Googleカレンダーをつなぐと、次の予定までの残り時間が出ます。</p>';
@@ -3243,7 +3254,10 @@ function eventsOn(d) {
   return events.filter(e => new Date(e.start).getTime() < b && new Date(e.end).getTime() > a && !(e.allDay && new Date(e.end).getTime() <= a)).sort((x, y) => (x.allDay - y.allDay) || (new Date(x.start) - new Date(y.start)));
 }
 const evColor = e => e.color ? esc(EV_COLORS[e.color] || e.color) : 'var(--blue)';
-const evTime = e => { const s = new Date(e.start), t = new Date(e.end); return e.allDay ? '終日' : `${s.getHours()}:${pad(s.getMinutes())}–${t.getHours()}:${pad(t.getMinutes())}`; };
+// 日をまたぐ予定か。またぐときは、始まりの日だけ時刻、あいだの日は「終日」、終わる日は「〜17:00」
+const evMulti = e => !e.allDay && new Date(e.end) - sod(new Date(e.start)) > 864e5;
+const evHM = (e, d) => { const s = new Date(e.start), t = new Date(e.end), a = sod(d).getTime(), f = x => `${x.getHours()}:${pad(x.getMinutes())}`; return e.allDay ? '終日' : s.getTime() >= a ? f(s) : t.getTime() < a + 864e5 ? `〜${f(t)}` : '終日'; };
+const evTime = (e, d) => { const s = new Date(e.start), t = new Date(e.end); return e.allDay ? '終日' : evMulti(e) ? (d ? evHM(e, d) : `${md(s)} ${evHM(e, s)}–${md(t)} ${t.getHours()}:${pad(t.getMinutes())}`) : `${s.getHours()}:${pad(s.getMinutes())}–${t.getHours()}:${pad(t.getMinutes())}`; };
 const todosOn = d => allTodos().filter(t => t.due === ymd(d));
 // その日の時間割(授業がある日だけ)
 function dayLessons(d) {
@@ -3450,8 +3464,8 @@ function fv3TT() {
   if (![1, 2, 3, 4, 5, 6].some(w => (cfg.tt[w] || []).some(x => x && x.s)) || !ps.length) return head + '<div class="ta"><p class="empty" style="padding:40px 0">時間割がまだありません。右上の「設定」で入れてください。</p></div>';
   // いちばん上の1行
   const Z = v => { v = Math.ceil(v); return `<span class="z">あと${v >= 60 ? `<b>${Math.floor(v / 60)}</b>時間` : ''}${v < 60 || v % 60 ? `<b>${v % 60}</b>分` : ''}</span>`; };
-  const box = (k, dd, i) => `<div class="k">${k}</div><div class="m">${nameFit(subjOf(dd, i) || `${i + 1}限`, 200, 22)}<small>${esc(roomOf(dd, i))}</small></div>`;
-  const now1 = (k, n, r) => `<div><div class="k">${k}</div><div class="m">${nameFit(n, 250, 27)}${r ? `<small>${esc(r)}</small>` : ''}</div></div>`;
+  const box = (k, dd, i) => `<div class="k">${k}</div><div class="m">${nameFit(subjOf(dd, i) || `${i + 1}限`, 230, 22)}<small>${esc(roomOf(dd, i))}</small></div>`;
+  const now1 = (k, n, r) => `<div><div class="k">${k}</div><div class="m">${nameFit(n, 290, 27)}${r ? `<small>${esc(r)}</small>` : ''}</div></div>`;
   const tom = () => { const nd = nextSchoolDay(d), p = periodsMin(nd)[0]; return p ? box(`${dayLabel(d, nd)}の1限 ${fmtMin(p[0])}から`, nd, 0) : ''; };
   let a = '', z = '', x = '';
   const nx = i => box(`つぎ ${i + 1}限 ${fmtMin(st.ps[i][0])}から`, d, i), post = st.post ? `<div class="k">つぎ ${fmtMin(st.post[1])}から</div><div class="m">${esc(st.post[0])}</div>` : '';
@@ -3471,9 +3485,12 @@ function fv3TT() {
     const dt = addDays(mon, w - 1), isB = w === bw, off = !isSchoolDay(dt), n = ((cfg.days[w] || {}).p || []).length;
     const cells = rows.map(([s0, e0], i) => {
       if (i >= n) return '';
+      const hp = (e0 - s0) / span * 532 + 4, lo = hp < 72; // 1マスの高さ(px)。低いときは、教室を科目の右に置く
       const it = (cfg.tt[w] || [])[i] || {}, today = isB && live; if (!it.s && !isB) return '';
       const c = off ? 'off' : !today ? '' : m >= e0 ? 'past' : m >= s0 ? 'cur' : '';
-      return `<div class="ta-bx ${c}" style="top:${Y(s0)}%;height:calc(${((e0 - s0) / span * 100).toFixed(2)}% + ${i + 1 < rows.length ? 4 : 0}px)"><b>${nameFit(it.s || '—', W(w), isB ? 24 : 18, isB ? 1 : 2)}</b>${isB ? `<span>${esc(it.r || '')}</span>` : ''}${c === 'cur' ? `<u><i style="width:${((m - s0) / (e0 - s0) * 100).toFixed(1)}%"></i></u>` : ''}</div>`;
+      const sub = it.s || '—', wb = W(w) - (lo && isB && it.r ? 74 : 0), one = wb / nameLen(sub), two = one < (isB ? 15 : 13) && hp >= 46, H = hp - (lo ? 10 : 18);
+      const nm = isB ? (two ? nameFit(sub, wb, Math.min(14.5, H / 2.5), 2, 1) : nameFit(sub, wb, Math.min(24, H / 1.25))) : nameFit(sub, W(w), Math.min(18, H / (two ? 2.5 : 1.25)), two ? 2 : 1, 1);
+      return `<div class="ta-bx ${c} ${lo ? 'lo' : isB && two ? 'tw' : ''}" style="top:${Y(s0)}%;height:calc(${((e0 - s0) / span * 100).toFixed(2)}% + ${i + 1 < rows.length ? 4 : 0}px)"><b class="${nameLen(sub) > 8 ? 'lng' : ''}">${nm}</b>${isB ? `<span>${esc(it.r || '')}</span>` : ''}${c === 'cur' ? `<u><i style="width:${((m - s0) / (e0 - s0) * 100).toFixed(1)}%"></i></u>` : ''}</div>`;
     }).join('');
     return `<div class="ta-co ${isB ? 'big' : ''}"><div class="ta-hh">${isB ? `${WD[w]}曜日<small>${dayDiff(d, dt) > 1 ? md(dt) : dayLabel(d, dt)}</small>` : `${WD[w]}${off ? `<small>${esc(HOLIDAYS[ymd(dt)] || '休み')}</small>` : ''}`}</div><div class="ta-ar">${cells}</div></div>`;
   }).join('');
@@ -3627,7 +3644,7 @@ function fv2Calendar() {
     for (const e of evs.slice(0, 3)) {
       const s = sod(new Date(e.start)), multi = e.allDay && new Date(e.end) - new Date(e.start) > 864e5;
       if (e.allDay) inner += `<span class="ev ln ${multi ? 'mt' : ''}" style="background:${evColor(e)}">${multi && ymd(s) !== k && x.getDay() !== 1 && x.getDate() !== 1 ? '&nbsp;' : esc(e.title)}</span>`;
-      else { const st = new Date(e.start); inner += `<span class="ev t" style="--c:${evColor(e)}">${st.getHours()}:${pad(st.getMinutes())} ${esc(e.title)}</span>`; }
+      else { inner += `<span class="ev t" style="--c:${evColor(e)}">${evHM(e, x)} ${esc(e.title)}</span>`; }
     }
     if (evs.length > 3) inner += `<span class="more">+${evs.length - 3}</span>`;
     if (td.length) inner += `<span class="tdot">● ${esc(td[0].text)}${td.length > 1 ? ` 他${td.length - 1}` : ''}</span>`;
@@ -3636,7 +3653,7 @@ function fv2Calendar() {
   const evs = eventsOn(sel), tds = todosOn(sel), ls = dayLessons(sel);
   const side = `<div class="dd n">${md(sel)}<small>${WD[sel.getDay()]}曜日${ymd(sel) === ymd(today) ? ' ・ 今日' : ''}</small></div>
     <span class="v2tag">${isSchoolDay(sel) ? `授業あり ・ ${ls.length}時間` : HOLIDAYS[ymd(sel)] ? esc(HOLIDAYS[ymd(sel)]) : 'お休み'}</span>
-    <div class="lab" style="margin-top:14px">予定</div>${evs.length ? evs.map(e => `<div class="v2it" style="--c:${evColor(e)}"><span class="tm n">${e.allDay ? '終日' : fmtTime(new Date(e.start).getTime())}</span><i></i><b>${esc(e.title)}<small>${e.allDay ? (new Date(e.end) - new Date(e.start) > 864e5 ? `${md(new Date(e.start))} 〜 ${md(addDays(new Date(e.end), -1))}` : '') : evTime(e).replace('–', ' 〜 ')}</small></b></div>`).join('') : `<p class="empty">${cfg.gasUrl ? '予定はありません' : '「設定」→「連携」で Googleカレンダーをつなぐと出ます'}</p>`}
+    <div class="lab" style="margin-top:14px">予定</div>${evs.length ? evs.map(e => `<div class="v2it" style="--c:${evColor(e)}"><span class="tm n">${evHM(e, sel)}</span><i></i><b>${esc(e.title)}<small>${e.allDay ? (new Date(e.end) - new Date(e.start) > 864e5 ? `${md(new Date(e.start))} 〜 ${md(addDays(new Date(e.end), -1))}` : '') : evTime(e).replace('–', ' 〜 ')}</small></b></div>`).join('') : `<p class="empty">${cfg.gasUrl ? '予定はありません' : '「設定」→「連携」で Googleカレンダーをつなぐと出ます'}</p>`}
     ${tds.length ? `<div class="lab" style="margin-top:14px">この日までのやること</div>${tds.map(t => `<div class="v2it ${t.done ? 'dn2' : ''}" style="--c:var(--yel)"><span class="tm">${t.gt ? 'ToDo' : t.bring ? '持ちもの' : '課題'}</span><i></i><b>${esc(t.text)}</b></div>`).join('')}` : ''}
     ${ls.length ? `<div class="lab" style="margin-top:14px">時間割</div><div class="v2mini">${ls.map(l => `<span><em class="n">${l.i + 1}</em>${esc(l.sub || '—')}</span>`).join('')}</div>` : ''}`;
   return `<div class="v2cal"><div class="v2mon"><div class="v2mh"><button data-fa="mon" data-v="-1">‹</button><b class="n">${m0.getFullYear()}<small>年</small> ${m0.getMonth() + 1}<small>月</small></b><button data-fa="mon" data-v="1">›</button><button data-fa="today" class="w">今日</button><span class="fvnote">日付を押すと右にその日のこと</span></div>
@@ -3665,7 +3682,7 @@ function fv2Sched() {
     : `<div class="lab">次の予定</div><p class="empty" style="margin-top:10px">${cfg.gasUrl ? (events ? 'この先、時間の決まった予定はありません。' : '読み込み中…') : '「設定」→「連携」で Googleカレンダーをつなぐと出ます。'}</p>`;
   return `${v2bar(`${tabs('f', [['all', 'この先'], ['week', '1週間'], ['allday', '終日だけ']], f)}<span class="fvnote">${eventsAt ? `${new Date(eventsAt).getHours()}:${pad(new Date(eventsAt).getMinutes())} に読み込み` : ''}${eventsErr ? ` ・ <span class="late">${esc(eventsErr)}</span>` : ''}</span><button data-fa="reload" class="v2btn">読み込み直す</button>`)}
     <div class="v2split ag"><div class="v2hero">${left}<div class="v2nx"><div class="lab">この先 2週間</div><b class="n" style="font-size:44px">${two.length}</b><small> 件</small><div class="sub">時間の決まった予定 ${two.filter(e => !e.allDay).length} ・ 終日 ${two.filter(e => e.allDay).length}</div></div></div>
-    <div class="v2agl">${Object.keys(groups).sort().map(k => { const d = parseYmd(k); return `<div class="v2dy"><button class="dd n ${k === ymd(now()) ? 't' : ''} ${d.getDay() === 0 || HOLIDAYS[k] ? 'su' : ''}" data-fa="openday" data-v="${k}">${md(d)}<small>${WD[d.getDay()]} ・ ${dayLabel(now(), d).replace(/^\d.*$/, '') || dayDiff(now(), d) + '日後'}</small></button><div>${groups[k].map(e => { const st = new Date(e.start).getTime(); return `<div class="v2ei" style="--c:${evColor(e)}"><span class="tm n">${evTime(e)}</span><i></i><b>${esc(e.title)}</b><span class="rr">${!e.allDay && st > nowMs() && st - nowMs() < 864e5 ? `あと <span data-to="${st}" data-short="1">${fmtLeft(st - nowMs(), true)}</span>` : e.allDay && new Date(e.end) - new Date(e.start) > 864e5 ? `${md(new Date(e.start))}〜${md(addDays(new Date(e.end), -1))}` : ''}</span></div>`; }).join('')}</div></div>`; }).join('') || `<p class="empty">${events ? '予定はありません。' : '読み込み中…'}</p>`}</div></div>`;
+    <div class="v2agl">${Object.keys(groups).sort().map(k => { const d = parseYmd(k); return `<div class="v2dy"><button class="dd n ${k === ymd(now()) ? 't' : ''} ${d.getDay() === 0 || HOLIDAYS[k] ? 'su' : ''}" data-fa="openday" data-v="${k}">${md(d)}<small>${WD[d.getDay()]} ・ ${dayLabel(now(), d).replace(/^\d.*$/, '') || dayDiff(now(), d) + '日後'}</small></button><div>${groups[k].map(e => { const st = new Date(e.start).getTime(); return `<div class="v2ei" style="--c:${evColor(e)}"><span class="tm n">${evTime(e, d)}</span><i></i><b>${esc(e.title)}</b><span class="rr">${!e.allDay && st > nowMs() && st - nowMs() < 864e5 ? `あと <span data-to="${st}" data-short="1">${fmtLeft(st - nowMs(), true)}</span>` : e.allDay && new Date(e.end) - new Date(e.start) > 864e5 ? `${md(new Date(e.start))}〜${md(addDays(new Date(e.end), -1))}` : evMulti(e) ? `${md(new Date(e.start))}〜${md(new Date(e.end))}` : ''}</span></div>`; }).join('')}</div></div>`; }).join('') || `<p class="empty">${events ? '予定はありません。' : '読み込み中…'}</p>`}</div></div>`;
 }
 // 次の休み:発車標のように並べ、今年の残りを52週のマスで
 function fv2Holiday() {
@@ -3691,11 +3708,12 @@ function fv2Holiday() {
 // 目標までの路線図:今日から いちばん遠い目標(終点)まで、ほかの目標は途中の駅(位置は日数の割合)
 function cdRoute(l) {
   const far = Math.max(1, l[l.length - 1].days);
-  let lastX = -99;
+  let lastR = -99; // 前の駅の名前の右はし(%)。名前1つは幅の17%くらい
   const st = l.map((c, i) => {
     const x = Math.min(100, c.days / far * 100), end = i === l.length - 1, dt = parseYmd(c.date);
-    if (!end && (x - lastX < 15 || x > 82)) return ''; // 近すぎる駅は名前が重なるので出さない(右の一覧には出る)
-    lastX = x;
+    const L = x < 8 ? x : x - 8.5;
+    if (!end && (L < lastR || L + 17 > 83)) return ''; // 近すぎる駅は名前が重なるので出さない(右の一覧には出る)
+    lastR = L + 17;
     return `<div class="st ${end ? 'end' : ''}" style="left:${x.toFixed(2)}%;transform:translateX(${end ? '-100%' : x < 8 ? '0' : '-50%'});text-align:${end ? 'right' : x < 8 ? 'left' : 'center'}"><div class="dot" style="${end ? 'margin-left:auto' : x < 8 ? '' : 'margin:6px auto 0'}"></div><div class="nm">${esc(c.name)}</div><div class="dd">${md(dt)} ・ ${c.days ? c.days + '日後' : '今日'}</div></div>`;
   }).join('');
   return `<div class="cdroute"><div class="ln"></div>${st}<div class="now">今日</div></div>`;
@@ -3851,8 +3869,9 @@ function fvClock() {
 // 輪の時計の全画面:左に色の一覧、右上につぎ、右下に帰り
 function fvClockRing(d, st, sc) {
   const pt = document.body.classList.contains('portrait'), rs = pt ? Math.min(innerWidth - 28, 600) : 668, k = rs / 452, R = ringData(d, st, sc), P = pmInfo();
-  const li = [...R.all].sort((a, b) => a.a - b.a).slice(-13), rh = Math.min(46, Math.floor(540 / Math.max(1, li.length)));
-  const list = li.map(x => `<div class="${x.on === 2 ? 'past' : x.on === 1 ? 'cur' : ''}" style="height:${rh}px"><i style="background:${x.on === 2 ? 'var(--track)' : x.c}"></i><span class="nm">${nameFit(x.name, pt ? 220 : 124, 18, 2)}</span><span class="t">${fmtDay(Math.round(x.a))}</span></div>`).join('');
+  let li = [...R.all].sort((a, b) => a.a - b.a); while (li.length > 13 && li[0].on === 2) li.shift(); li = li.slice(0, 13); // 多いときは、すんだものから減らす
+  const rh = Math.min(46, Math.floor(540 / Math.max(1, li.length)));
+  const list = li.map(x => `<div class="${x.on === 2 ? 'past' : x.on === 1 ? 'cur' : ''}" style="height:${rh}px"><i style="background:${x.on === 2 ? 'var(--track)' : x.c}"></i><span class="nm">${nameFit(x.name, pt ? 220 : 124, 18, 2)}</span><span class="t">${ringT(x)}</span></div>`).join('');
   const nd = nextSchoolDay(d), home = R.school ? ['今日の帰り', R.end, st.post ? `${st.post[0]}のあと` : ''] : (() => { const p = postMin(nd), l = periodsMin(nd); return [`${dayLabel(d, nd)}の帰り`, p ? p[2] : l.length ? l[l.length - 1][1] : null, p ? `${p[0]}のあと` : '']; })();
   return `<div class="rgf" style="--rs:${rs}px;--k:${k.toFixed(3)};--cy:${pt ? rs / 2 + 8 + 'px' : '50%'}"><div class="rg">${ringSvg(R)}${ringMid(R, k)}<div class="v7clock n" id="fcClock" data-fit="${Math.round(k * 123)}"><span id="fcHM"></span>${secOn() ? '<span class="sec" id="fcSec"></span>' : ''}</div></div>
     <div class="rg-li">${list}</div>${ringNote('tr', R.br, 190, 27)}<div class="rg-c bl">${ringDate(d)}</div>
@@ -4130,7 +4149,7 @@ function railCount() {
     <div class="tk3"><div class="val">${t0.getFullYear()}年${t0.getMonth() + 1}月${t0.getDate()}日 から<br><b>${dt.getFullYear()}年 ${dt.getMonth() + 1}月${dt.getDate()}日(${WD[dt.getDay()]})</b> まで有効${stops.length ? `<br><span class="via">経由:${stops.map(x => esc(x.nm)).join(' ・ ')}</span>` : ''}</div>
       <div class="cd"><div class="k">${c.days ? '到着まで あと' : '本日 到着'}</div><div class="v n">${c.days ? `${c.days}<small>日</small>` : '今日'}</div></div></div>
     <div class="tk4"><span>授業日 あと ${S.sch}日 ・ 休みの日 ${S.off}日</span><span>残り ${Math.floor(c.days / 7)}週と${c.days % 7}日 ・ ${S.hrs.toLocaleString()}時間</span><span>TT 線 ・ Platform 発行</span></div></div>
-    <div class="trip"><div class="ln"><i style="width:4%"></i></div>${st(0, '今日', md(t0), 'now')}${stops.map(x => st(x.f, x.nm, `${md(x.d)} ・ ${dayDiff(sod(t0), x.d)}日`)).join('')}${st(1, c.name, `${md(dt)} ・ ${c.days}日`, 'goal')}</div></div>`;
+    <div class="trip"><div class="ln"><i style="width:4%"></i></div>${st(0, '今日', md(t0), 'now')}${stops.map(x => st(x.f, x.nm, `${md(x.d)} ・ ${dayDiff(sod(t0), x.d)}日`)).join('')}${st(1, c.name, `${md(dt)} ・ ${c.days}日`, `goal ${nameLen(c.name) > 7 ? 'lg' : ''}`)}</div></div>`;
 }
 const railCountTabs = () => { const l = cdList(), i = Math.min(+(fs.cdi || 0), Math.max(0, l.length - 1)); return l.length ? `<div class="fvtabs">${l.slice(0, 5).map((c, k) => `<button data-fa="cdi" data-v="${k}" class="${k === i ? 'on' : ''}">${esc(c.name)}</button>`).join('')}<button data-fa="cdadd">+ 追加</button></div>` : ''; };
 
