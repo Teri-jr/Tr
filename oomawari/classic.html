@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="大回り">
+<meta name="theme-color" content="#F6F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)">
+<title>大回りジェネレータ（前の画面）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+/* 大回りジェネレータ: 1ファイル完結。画面は下の JS が #app に描く。
+   幅 760px 未満はスマホの画面、760px 以上は上にナビが付き、検索結果とルートを横に並べる(1200px 以上は3列)。 */
+*{box-sizing:border-box}
+:root{--bg:#F6F7F5;--sf:#FFFFFF;--tx:#15181C;--sub:#5C636B;--bd:#DDE0DC;--ink:#15181C;--it:#FFFFFF;--tk:#E4EFE2;--tkt:#1F5A33;--wn:#A84B06;--ok:#1B7A45;
+  --jp:'Zen Kaku Gothic New','Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;--num:Barlow,'Helvetica Neue',Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#101214;--sf:#181B1F;--tx:#F1F3F1;--sub:#A4ABB3;--bd:#2C3136;--ink:#F1F3F1;--it:#101214;--tk:#1D2A20;--tkt:#A9DDB6;--wn:#F2B25C;--ok:#7FD6A0}}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--jp);line-height:1.5;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+button{cursor:pointer;margin:0}
+h1,h2,p,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+[hidden]{display:none!important}
+.n{font-family:var(--num)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:focus-visible{outline:2px solid var(--tkt);outline-offset:2px}
+
+.scr{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.wide .scr{min-height:0}
+.col{width:100%;max-width:480px;margin:0 auto;flex-grow:1;display:flex;flex-direction:column}
+.wide .col{padding-top:16px;min-height:calc(100vh - 57px)}
+.grow{flex-grow:1}
+
+/* 上の帯 */
+.hd{padding:10px 12px 0;display:flex;align-items:center;justify-content:space-between;min-height:54px}
+.hd.pad{padding:10px 24px 0}
+.hd strong{font-size:17px;font-weight:900;letter-spacing:.04em}
+.back{min-height:44px;padding:0 12px;display:flex;align-items:center;gap:4px;font-size:14px;font-weight:700;border:0;background:none;color:var(--tx)}
+.hl{min-height:44px;padding:0 12px;display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--sub);border:0;background:none}
+.hd.pad .hl{padding:0}
+.icon-b{width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center}
+.pc-h{border-bottom:1px solid var(--bd);padding:6px 32px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px}
+.pc-h strong{font-size:18px;font-weight:900;letter-spacing:.04em}
+.pc-h nav{display:flex;flex-wrap:wrap;gap:4px}
+.pc-h nav a{min-height:44px;padding:0 14px;border-radius:999px;color:var(--sub);font-size:13px;font-weight:700;display:flex;align-items:center}
+.pc-h nav a[aria-current]{background:var(--ink);color:var(--it)}
+
+/* きっぷ */
+.tkw{container-type:inline-size}
+.ticket{--u:1px;position:relative;overflow:hidden;aspect-ratio:1.5;padding:calc(14*var(--u)) calc(22*var(--u)) calc(12*var(--u));border-radius:4px;background-color:#CDEDE2;
+  background-image:radial-gradient(circle,rgba(255,255,255,0) 4px,rgba(255,255,255,.6) 4px,rgba(255,255,255,.6) 5px,rgba(255,255,255,0) 5px),radial-gradient(circle,rgba(255,255,255,0) 8px,rgba(255,255,255,.45) 8px,rgba(255,255,255,.45) 9px,rgba(255,255,255,0) 9px);
+  background-size:22px 22px;color:#3A2230;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.2);font-weight:500;width:100%;border:0;text-align:left;font-family:inherit}
+@supports (width:1cqw){.ticket{--u:calc(100cqw / 342)}}
+.ticket>*{position:relative}
+.ticket .band{position:absolute;left:0;right:0;top:60%;height:15%;background:rgba(70,200,170,.3)}
+.ticket .t1{align-self:center;padding:0 2px 2px .6em;border-bottom:2px solid #3A2230;font-size:calc(15*var(--u));letter-spacing:.6em}
+.ticket .t2{margin-top:calc(12*var(--u));display:flex;align-items:center;justify-content:space-between;font-size:calc(30*var(--u));line-height:1.3}
+.ticket .t2 svg{width:calc(26*var(--u));height:calc(14*var(--u));flex-shrink:0}
+.ticket .t3{font-size:calc(12*var(--u));letter-spacing:.08em}
+.ticket .t4{display:flex;align-items:baseline;justify-content:space-between;font-size:calc(13*var(--u));line-height:1.3}
+.ticket .t4 b{font-weight:500;font-size:calc(21*var(--u))}
+.ticket .t4 .yen{font-size:calc(22*var(--u));letter-spacing:.04em}
+.ticket .t5{padding-left:calc(22*var(--u));font-size:calc(13*var(--u));letter-spacing:.08em}
+.ticket .t6{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:calc(11*var(--u));line-height:1.35;letter-spacing:.04em}
+.ticket .t6 b{font-weight:500;font-size:calc(14*var(--u))}
+
+/* 使える時間 */
+.lab{font-size:12px;font-weight:700;color:var(--sub)}
+.timeR{display:flex;align-items:baseline;gap:10px}
+.timeB{position:relative;min-height:52px;padding:0;border:none;border-bottom:2px solid var(--tx);background:transparent;color:var(--tx);font-family:var(--num);font-size:40px;font-weight:600;line-height:1.1}
+.timeB input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px}
+.timeR span{font-size:13px;font-weight:700}
+.timeR .dur{margin-left:auto;color:var(--sub)}
+
+/* 方面 */
+.seg{display:flex;border:1px solid var(--bd);border-radius:10px;padding:2px;gap:2px}
+.seg button{min-height:40px;padding:0 12px;border:none;border-radius:8px;background:transparent;color:var(--sub);font-size:13px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--it)}
+.seg.big{border-radius:12px;padding:3px;gap:3px}
+.seg.big button{flex:1 1 auto;min-height:44px;border-radius:9px;padding:0 4px}
+.map{position:relative;width:100%;aspect-ratio:342/300}
+.map svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.chip{position:absolute;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:13px;font-weight:700;white-space:nowrap}
+.tkl{margin:8px 0 0;font-size:12px;color:var(--sub)}.tkst{display:contents;color:inherit;text-decoration:none}.ver{margin-left:6px;font-size:11px;font-weight:600;color:var(--sub)}
+#toast button{white-space:nowrap;flex-shrink:0}
+.tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 8px 2px 2px;border-radius:999px;background:rgba(31,143,58,.14);color:#1F7A3A}
+.tg b{background:#1F8F3A;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
+.tg.e{background:rgba(240,138,0,.16);color:#B35F00}.tg.e b{background:var(--tc,#F08A00)}
+.xc ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.xr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);border-left:6px solid #1F8F3A;background:var(--sf);width:100%;text-align:left;color:var(--tx);min-height:56px}
+.xr.on{background:rgba(31,143,58,.12);border-color:#1F8F3A}.xr.e.on{background:rgba(240,138,0,.14);border-color:var(--tc,#F08A00)}
+.xk{flex-shrink:0;width:26px;height:26px;border-radius:7px;border:2px solid var(--sub);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.xr.on .xk{background:#1F8F3A;border-color:#1F8F3A}.xr.e.on .xk{background:var(--tc,#F08A00);border-color:var(--tc,#F08A00)}
+.xt{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:4px 12px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--sf);border:1px solid var(--bd);font-size:13px}.xt strong{font-family:var(--num);font-size:20px}
+.xr.e{border-left-color:var(--tc,#F08A00)}
+.xb{flex-shrink:0;min-width:34px;text-align:center;padding:3px 6px;border-radius:6px;background:#1F8F3A;color:#fff;font-size:12px;font-weight:800}.xr.e .xb{background:var(--tc,#F08A00)}
+.xm{flex-grow:1;display:flex;flex-direction:column;min-width:0}.xm strong{font-size:14px}.xm small,.xp small{font-size:11px;color:var(--sub)}
+.xp{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0}.xp b{font-family:var(--num);font-size:18px}
+.nori-l{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px}.nori-l li{display:grid;grid-template-columns:7em 1fr auto;align-items:center;gap:10px}.nori-l .bar{display:block;height:8px;background:var(--bd);border-radius:4px;overflow:hidden}.nori-l .bar i{display:block;height:100%;background:var(--tx)}.nori-l .d{font-variant-numeric:tabular-nums;color:var(--sub)}
+.mk-map{display:block;width:100%;height:auto;border:1px solid var(--bd);border-radius:12px;background:var(--sf);touch-action:manipulation}
+.mk-map text{font-weight:700;fill:var(--tx);stroke:var(--sf);paint-order:stroke;cursor:pointer}.mk-map .c{cursor:pointer}.mk-map .x{opacity:.35}
+.mk-l{display:flex;flex-direction:column}.mk-l button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:8px 0;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.mk-l button strong{font-size:16px;font-weight:900}.mk-l button small{display:block;font-size:12px;color:var(--sub)}.mk-l button .r{font-size:14px;font-weight:700;white-space:nowrap}
+.mk-l button:disabled{opacity:.45;cursor:default}.mk-l button.end strong{color:var(--ok)}
+.mk-bar{display:flex;gap:8px}.mk-bar button{flex:1;height:44px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;font-size:14px;font-weight:700;cursor:pointer}.mk-bar button:disabled{opacity:.4}
+.adj button.qa{border-color:var(--tx);font-weight:700}
+.adj{display:flex;flex-direction:column;gap:10px}.adj h2{font-size:15px;font-weight:900}.adj .row{display:flex;flex-wrap:wrap;gap:8px}.adj button{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.adj button.on{background:var(--ink);color:var(--it);border-color:var(--ink);font-weight:800;box-shadow:0 0 0 2px var(--ink)}.adj small{font-size:12px;color:var(--sub)}
+.chip.want{border-color:var(--ink);background:var(--ink);color:var(--it)}
+.chip.avoid{border:1px dashed var(--sub);color:var(--sub);text-decoration:line-through}
+.map .here{position:absolute;font-size:13px;font-weight:900}
+.rowlink{min-height:60px;border-top:2px solid var(--tx);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rowlink>span:first-child{display:flex;flex-direction:column;line-height:1.4;min-width:0}
+.rowlink strong{font-size:15px}
+.rowlink small{font-size:12px;color:var(--sub)}
+.rowlink .ch{font-size:18px;color:var(--sub)}
+.cta{height:56px;border-radius:14px;border:0;background:var(--ink);color:var(--it);font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.cta .n{font-size:22px;font-weight:700}
+.btn2{height:56px;border:1px solid var(--bd);border-radius:14px;background:transparent;color:var(--tx);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.foot{padding:16px 24px 24px}
+.note{font-size:12px;color:var(--sub)}
+.note.partial{color:var(--wn);font-weight:700}
+
+/* PCの条件画面 */
+.pc-cond{max-width:1120px;margin:0 auto;padding:40px 32px 48px;display:flex;flex-wrap:wrap;gap:40px 64px}
+.pc-cond .left{flex:1 1 360px;max-width:420px;display:flex;flex-direction:column}
+.pc-cond .right{flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.pc-cond .map{max-width:560px;margin:0 auto;aspect-ratio:560/491}
+.wide .pc-cond .chip{height:44px;padding:0 18px;font-size:15px}
+.wide .pc-cond .seg button{min-height:44px;padding:0 16px;font-size:14px}
+.wide .pc-cond .here{font-size:15px}
+.wide .pc-cond .cta{height:60px;font-size:17px}
+.wide .pc-cond .cta .n{font-size:24px}
+
+/* 検索結果 */
+.sum{padding:12px 16px;background:var(--tk);border-radius:10px;display:flex;align-items:center;gap:12px}
+.sum>span:first-child{flex-grow:1;display:flex;flex-direction:column;line-height:1.4;min-width:0}
+.sum strong{font-size:17px;font-weight:900}
+.sum small{font-size:12px;font-weight:500;color:var(--tkt)}
+.sum .chg{font-size:13px;font-weight:700;color:var(--tkt);flex-shrink:0}
+.lh{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:6px;border-bottom:2px solid var(--tx)}
+.lh h1,.lh h2{font-size:15px;font-weight:900}
+.lh button{min-height:44px;padding:0;border:none;background:transparent;color:var(--sub);font-size:12px;font-weight:700}
+.card{padding:16px 0;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:14px}
+.card svg{flex-shrink:0}
+.card>span{flex-grow:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.card .tag{font-size:11px;font-weight:700;color:var(--ok)}
+.card .tag.t{color:var(--tkt)}
+.card .km{display:flex;align-items:baseline;gap:4px}
+.card .km b{font-family:var(--num);font-size:30px;font-weight:700;line-height:1.1}
+.card .km i{font-style:normal;font-size:12px;font-weight:700}
+.card .meta{font-size:12px;font-weight:500;color:var(--sub)}
+.card .via{font-size:13px;font-weight:500}
+.wide .card[aria-current]{margin:0 -12px;padding:16px 12px;border-radius:10px;background:var(--sf)}
+.more{padding:18px 0 0;display:flex;flex-direction:column}
+.more button{min-height:48px;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:space-between;padding:0;text-align:left}
+.more button:last-child{border-bottom:0}
+.more button b{font-weight:700;flex-shrink:0}
+.empty{padding:28px 0 8px;font-size:14px;font-weight:500;color:var(--sub)}
+
+/* ルート */
+.okline{font-size:13px;font-weight:700;color:var(--ok);display:flex;align-items:center;gap:6px}
+.card .tag.no{margin-right:6px;color:var(--sub)}
+.card .tag.gray{color:var(--wn);margin-left:6px}
+.okline.mkl{color:var(--wn);display:block;line-height:1.5}
+.rt-h1{font-size:24px;font-weight:900;line-height:1.35}
+.rt-km{margin:4px 0 0;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.rt-km b{font-family:var(--num);font-size:44px;font-weight:700;line-height:1}
+.rt-km i{font-style:normal;font-size:14px;font-weight:900}
+.rt-km small{margin-left:8px;font-size:12px;font-weight:500;color:var(--sub)}
+.rt-meta{font-size:13px;font-weight:500;color:var(--sub)}
+.rmap{display:block;width:100%;height:auto}
+.rmap text{font-weight:700;fill:var(--tx);stroke:none}
+.rmap text.e{font-weight:900}
+.itin{border-top:2px solid var(--tx);display:flex;flex-direction:column}
+.it-h{display:flex;gap:10px;padding:8px 0 2px;font-size:11px;font-weight:700;color:var(--sub)}
+.it-h>span:nth-child(1){width:44px;text-align:right}
+.it-h>span:nth-child(2){width:14px}
+.it-h>span:nth-child(3){flex-grow:1;display:flex;justify-content:space-between}
+.it-r{display:flex;gap:10px;min-height:44px}
+.it-r.l{min-height:40px}
+.it-r.l.w{min-height:56px}
+.it-km{width:44px;flex-shrink:0;align-self:center;text-align:right;font-family:var(--num);font-size:18px;font-weight:700}
+.it-rail{position:relative;width:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.it-rail i{position:absolute;left:4px;width:6px;height:50%}
+.it-rail i.u{top:0}.it-rail i.d{bottom:0}
+.it-rail b{position:relative;width:6px;height:6px;border-radius:999px;background:var(--bg);border:3px solid var(--tx);box-sizing:content-box}
+.it-rail b.s{width:14px;height:14px;background:var(--tx);border:0}
+.it-rail b.g{border-width:4px}
+.it-r.l .it-rail{align-items:stretch}
+.it-r.l .it-rail i{position:static;height:auto}
+.it-st{flex-grow:1;align-self:center;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.it-st strong{font-size:17px;font-weight:700}
+.it-st strong.e{font-weight:900}
+.it-st span{font-size:12px;color:var(--sub)}
+.it-st span.k{font-size:11px;font-weight:700;color:var(--tkt)}
+.it-ln{flex-grow:1;align-self:center;display:flex;flex-direction:column;font-size:13px}
+.it-ln>span:first-child{display:flex;justify-content:space-between;gap:8px}
+.it-ln .m{color:var(--sub);flex-shrink:0}
+.it-ln .w{font-size:12px;font-weight:700;color:var(--wn)}
+.it-ln .t{font-size:12px;font-weight:700;color:var(--tkt);padding:2px 0 6px}
+.it-r.l.tb{min-height:0}
+.it-ln>span:first-child{flex-wrap:wrap}
+.it-ln .m{margin-left:auto}
+.tt.rode{width:100%;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);padding:0;text-align:left}
+.tt.rode span{font-size:12px;color:var(--sub)}
+.tt{min-height:48px;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.sq{width:56px;height:56px;flex-shrink:0;border:1px solid var(--bd);border-radius:14px;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center}
+.sq[aria-pressed=true] svg{fill:currentColor}
+
+/* 検索結果とルートを並べる(タブレット・PC) */
+.res{display:flex;align-items:stretch;min-height:calc(100vh - 57px)}
+.res .ls{flex:0 0 320px;padding:16px 24px 32px;border-right:1px solid var(--bd);display:flex;flex-direction:column}
+.res .mn{flex:1 1 0;min-width:0;padding:28px 36px 40px;display:flex;flex-direction:column}
+.res .rs{flex:0 0 340px;padding:28px 28px 32px;border-left:1px solid var(--bd);display:flex;flex-direction:column}
+.w3 .res .ls{flex-basis:340px;padding:16px 28px 32px}
+.w3 .res .mn{padding:28px 40px 40px}
+.res .ls .back{align-self:flex-start;padding:0}
+.res .sum{flex-direction:column;align-items:stretch;gap:0;line-height:1.4}
+.res .rt-h1{margin-top:4px;font-size:28px}
+.stats{margin-top:14px;display:flex;flex-wrap:wrap;gap:12px 36px}
+.stats div{display:flex;flex-direction:column;line-height:1.3}
+.stats small{font-size:11px;font-weight:700;color:var(--sub)}
+.stats b{font-family:var(--num);font-size:30px;font-weight:700}
+.stats i{font-style:normal;font-size:13px;font-weight:900}
+.res .rmap{max-width:640px;align-self:center;margin-top:12px}
+.acts{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+.acts button,.acts a{height:52px;border-radius:14px;font-size:14px;font-weight:700}
+.acts button{padding:0 22px;border:1px solid var(--bd);background:transparent;color:var(--tx)}
+.acts a{flex:1 1 200px;background:var(--ink);color:var(--it);font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.sec-h{font-size:15px;font-weight:900;margin:0 0 10px}
+
+/* 乗車中 */
+.pill{margin-right:12px;padding:4px 12px;border-radius:999px;background:var(--tk);color:var(--tkt);font-size:12px;font-weight:700}
+.now{padding:10px 24px 0;display:flex;align-items:center;gap:10px}
+.bar{width:6px;height:36px;flex-shrink:0}
+.now>span:last-child,.nx>div>span:nth-child(2){display:flex;flex-direction:column;line-height:1.3}
+.now small{font-size:11px;font-weight:700;color:var(--sub)}
+.now strong{font-size:16px}
+.next{padding:26px 24px 0;display:flex;flex-direction:column}
+.next>span{font-size:14px;font-weight:700}
+.next>span strong{font-size:22px;font-weight:900}
+.next>div{display:flex;align-items:baseline;gap:8px}
+.next .ato{font-size:18px;font-weight:900}
+.next .big{font-family:var(--num);font-size:120px;font-weight:700;line-height:1}
+.next .u{font-size:22px;font-weight:900}
+.next .pace{margin-left:auto;text-align:right;line-height:1.3}
+.next .pace small{font-size:12px;color:var(--sub)}
+.next .pace b{font-size:18px;font-weight:900}
+.nx{margin:18px 24px 0;padding:16px 0;border-top:2px solid var(--tx);border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:6px}
+.nx>div{display:flex;align-items:center;gap:10px}
+.nx .bar{height:40px}
+.nx>div>span:nth-child(2){flex-grow:1}
+.nx small{font-size:12px;font-weight:700;color:var(--sub)}
+.nx strong{font-size:18px}
+.nx .r{text-align:right;font-size:12px;font-weight:700;color:var(--sub);line-height:1.4}
+.nx p{font-size:12px;font-weight:700;color:var(--wn)}
+.prog{padding:22px 24px 0;display:flex;flex-direction:column;gap:8px}
+.prog .tr{position:relative;padding-top:14px}
+.prog .tr>div{display:flex;gap:2px;height:8px}
+.prog .tr>b{position:absolute;top:8px;width:12px;height:12px;border-radius:999px;background:var(--bg);border:4px solid var(--tx);box-sizing:content-box;transform:translateX(-50%)}
+.prog .lg{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.prog .lg b{font-family:var(--num);font-size:16px;font-weight:700;color:var(--tx)}
+.after{margin:22px 24px 0;flex-grow:1;display:flex;flex-direction:column}
+.after h2{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--sub)}
+.after div{min-height:44px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;font-size:14px}
+.after div:last-child{border-bottom:0}
+.after strong{width:60px;flex-shrink:0}
+.after span{font-size:12px;color:var(--sub)}
+.after span.g{flex-grow:1}
+.after span b{font-family:var(--num);font-size:16px;font-weight:600;color:var(--tx)}
+.two{padding:16px 24px 24px;display:flex;gap:10px}
+.two>*{flex:1 1 0;min-width:0;padding:0;height:56px;border-radius:14px;font-size:14px}
+.two button{border:1px solid var(--bd);background:transparent;color:var(--tx);font-weight:700}
+.two a{background:var(--ink);color:var(--it);font-weight:900;display:flex;align-items:center;justify-content:center}
+
+/* 係員に見せる */
+.show{padding:20px 24px 24px;gap:18px}
+.show header{display:flex;flex-direction:column;gap:2px}
+.show header span{font-size:13px;font-weight:700;color:var(--sub)}
+.show h1{font-size:28px;font-weight:900;line-height:1.3}
+.stk{background:var(--tk);color:var(--tkt);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stk>span:first-child{display:flex;flex-direction:column;line-height:1.35}
+.stk small{font-size:11px;font-weight:700;letter-spacing:.2em}
+.stk strong{font-size:24px;font-weight:900;color:var(--tx)}
+.stk em{font-style:normal;font-size:12px;font-weight:500}
+.stk .f{text-align:center;line-height:1.1}
+.stk .f b{font-family:var(--num);font-size:32px;font-weight:700;color:var(--tx)}
+.stk .f i{font-style:normal;font-size:12px;font-weight:700}
+.sh2{padding-bottom:6px;border-bottom:2px solid var(--tx);font-size:13px;font-weight:900}
+.sec{display:flex;flex-direction:column;gap:8px}
+.via-l{display:flex;flex-direction:column;font-size:17px;font-weight:700}
+.via-l li{min-height:36px;display:flex;align-items:center;gap:10px}
+.via-l i{width:6px;height:22px;flex-shrink:0}
+.via-l i.o{height:6px;margin:0 -3px;border-radius:999px;border:3px solid var(--tx);box-sizing:content-box}
+.via-l span{font-size:12px;font-weight:500;color:var(--sub)}
+.chk{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700}
+.chk li{display:flex;align-items:center;gap:10px}
+.chk svg{color:var(--ok);flex-shrink:0}
+.chk li.ng{color:var(--wn)}
+.chk li.ng b{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:currentColor;font-size:12px;flex-shrink:0}
+.chk li.ng b::before{content:"!";color:var(--sf)}
+
+/* 駅をえらぶ・保存・詳細条件・使い方 */
+.pg-h1{font-size:24px;font-weight:900;line-height:1.35}
+.q{height:52px;padding:0 16px;border:none;border-bottom:2px solid var(--tx);border-radius:0;background:transparent;color:var(--tx);font-size:17px;font-weight:500;width:100%}
+.q:focus{outline:none;border-bottom-color:var(--tkt)}
+.st{min-height:57px;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);display:flex;align-items:center;gap:12px;width:100%;padding:0;text-align:left}
+.st>span:first-child{flex-grow:1;display:flex;flex-direction:column;line-height:1.3}
+.st strong{font-size:18px;font-weight:700}
+.st[aria-current] strong{font-weight:900}
+.st small{font-size:11px;font-weight:700;color:var(--tkt)}
+.st .d{font-family:var(--num);font-size:14px;font-weight:500;color:var(--sub)}
+.st .f{width:60px;text-align:right}
+.st .f b{font-family:var(--num);font-size:20px;font-weight:700}
+.st .f i{font-style:normal;font-size:11px;font-weight:700}
+.opt{min-height:60px;padding:6px 0;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.opt.last{border-bottom:0;min-height:56px}
+.opt>span:first-child{display:flex;flex-direction:column;line-height:1.4}
+.opt>span:first-child>span:first-child{font-size:15px;font-weight:500}
+.opt small{font-size:12px;color:var(--sub)}
+.opt small.w{font-weight:700;color:var(--wn);line-height:1.45}
+.stp{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.stp button{width:44px;height:44px;border:1px solid var(--bd);border-radius:12px;background:transparent;color:var(--tx);font-size:20px;font-weight:500}
+.stp>span{min-width:52px;text-align:center}
+.stp b{font-family:var(--num);font-size:22px;font-weight:700}
+.stp i{font-style:normal;font-size:12px;font-weight:700}
+.sw{position:relative;width:52px;height:32px;flex-shrink:0;border:none;border-radius:999px;background:var(--bd)}
+.sw span{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:999px;background:var(--sf);transition:left .15s}
+.sw[aria-checked=true]{background:var(--ink)}
+.sw[aria-checked=true] span{left:23px;background:var(--it)}
+.h2r{margin:26px 0 0;padding-bottom:8px;border-bottom:2px solid var(--tx);font-size:13px;font-weight:900}
+.pills{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.pl{min-height:44px;padding:0 14px;border:none;border-radius:999px;background:var(--ink);color:var(--it);font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.pl i{width:10px;height:10px;border-radius:999px}
+.pl.add{border:1px dashed var(--sub);background:transparent;color:var(--sub)}
+.guide p{font-size:14px;margin-top:10px}
+.guide li{font-size:14px;font-weight:500;padding:10px 0;border-bottom:1px solid var(--bd)}
+
+/* 下から出る選択リスト・お知らせ */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:480px;max-height:70vh;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:18px 24px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:15px;font-weight:900;padding-bottom:8px;border-bottom:2px solid var(--tx)}
+.sheet button{min-height:52px;width:100%;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);font-size:16px;font-weight:700;text-align:left;padding:0;display:flex;align-items:center;gap:10px}
+.sheet button i{width:10px;height:10px;border-radius:999px}
+.sheet .x{border-bottom:0;color:var(--sub);font-size:14px;justify-content:center}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:calc(100% - 32px);padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--it);font-size:13px;font-weight:700;display:flex;align-items:center;gap:14px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#toast button{border:0;background:none;color:inherit;font-size:13px;font-weight:900;text-decoration:underline;padding:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast" role="status" hidden></div>
+<script src="data.js?v=1.39.0"></script>
+<script src="engine.js?v=1.40.0"></script>
+<script>
+'use strict';
+const APP_VERSION = '1.40.0'; // 2.0.0 で index.html と入れ替えた前の画面。もう番号は上げない
+
+/* ===== データ =====
+   路線データは data.js、ルートの探索は engine.js。画面はここから E.search() などを呼ぶだけ。 */
+const E = OOMAWARI;
+const NET = E.netPath; // 略図(342×300)の下地の線
+// 方面: [名前, チップの中心x,y(342×300の略図の上)]
+const REGIONS = [['群馬',58,50],['栃木',150,24],['茨城',248,52],['埼玉',106,96],['成田・銚子',268,120],['房総',214,226],['多摩',56,142],['神奈川',100,204]];
+const MAJOR = ['横浜','東神奈川','新横浜','菊名','鶴見','川崎','武蔵小杉','桜木町','大船','戸塚','東京','新宿','渋谷','池袋','上野','品川','神田','秋葉原','御茶ノ水','大宮','千葉','立川','八王子'];
+const LENS = ['〜100km','〜300km','300km〜','最長'];
+const SORTS = ['長い順','短い順','乗換が少ない順','時間が短い順'];
+
+/* ===== 保存するもの ===== */
+const LS = { cond:'oomawari.cond', saved:'oomawari.saved', ride:'oomawari.ride', ridden:'oomawari.ridden', mk:'oomawari.mk' };
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const DEF = { from:'横浜', to:'東神奈川', start:'07:00', end:'20:00', want:[], avoid:[], len:2, xfer:8, xmin:15, meal:true, exp:false, rare:true, mustLine:[], noLine:[], mustSt:[], noSt:[], gray:false, noThru:false, keep:8, ic:true, fast:false, mk:false, prev:0 }; // 基本はSuica(IC)
+let cond = Object.assign({}, DEF, load(LS.cond, {}));
+if (!cond.icV) { cond.ic = true; cond.icV = 1; } // 1.6.1: 基本をSuicaにした(前に紙にしていた端末も一度だけSuicaにもどす)
+let saved = load(LS.saved, []);   // [{id, at, date}]
+let ridden = load(LS.ridden, []); // 「このルートに乗った」を押したルートの id(端末の中だけに記録)
+let ride = load(LS.ride, null);   // {id, at(乗りはじめた時刻ms), to}
+const mk0 = load(LS.mk, null); // 「ルートを作る」「路線図で手直し」の途中経過(戻っても消えないように端末に控える)
+const ui = { tap:'want', sort: Math.max(0, Math.min(3, +load('oomawari.sort', 0) | 0)), q:'', pos:null, near:null, mk: mk0 && typeof mk0.from === 'string' && Array.isArray(mk0.pcs) ? mk0 : undefined };
+const setCond = (o) => { Object.assign(cond, o); fixCond(); save(LS.cond, cond); };
+// きっぷの情報 {km, fare, loop}。運賃のわからない組みあわせは null
+const tkOf = (from, to) => { const t = E.ticket(from, to, cond.ic); return t && t.fare != null && !(t.loop && cond.ic) ? t : null; };
+// 保存してあった条件が、いまの路線データで使えないときは直す
+function fixCond() {
+  if (!E.has(cond.from)) cond.from = DEF.from;
+  if (!E.has(cond.to) || !tkOf(cond.from, cond.to)) { const d = E.dests(cond.from, cond.ic)[0]; cond.to = d ? d.n : cond.from; }
+}
+fixCond();
+
+/* ===== 計算 ===== */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const toMin = (t) => { const m = /^(\d\d):(\d\d)$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : NaN; };
+const winMin = (c) => toMin(c.end) - toMin(c.start);
+const tk = () => tkOf(cond.from, cond.to) || { km: 0, fare: 0 };
+const fare = () => tk().fare;
+const rtk = (r) => E.ticket(r.from, r.to, cond.ic) || { km: 0, fare: 0 }; // そのルートのきっぷ
+const toTxt = (from, to) => from === to ? to + '（一周）' : to;
+const PREVS = ['気にしない','なるべく避ける','できるだけ避ける'];
+// 前に乗ったルートと重なる区間
+const overlap = (r) => E.overlap(r, ridden).list;
+const rCache = new Map();
+const routeById = (id) => { const k = (cond.fast ? 'f:' : '') + id; if (!rCache.has(k)) rCache.set(k, E.routeById(id, { fast: cond.fast })); return rCache.get(k); }; // 速い列車を優先するかで列車の割りあてが変わる
+const xfers = (r) => r.stops.length - 2;
+const rideMin = (r) => r.legs.reduce((a, l) => a + l[2], 0);
+const baseMin = (r, c) => rideMin(r) + xfers(r) * c.xmin;
+const totalMin = (r, c) => baseMin(r, c) + (c.meal ? 30 : 0);
+const durTxt = (m) => '約' + (m >= 60 ? Math.floor(m / 60) + '時間' : '') + (m % 60 ? (m % 60) + '分' : '');
+const halfTxt = (m) => { const h = Math.round(m / 30) / 2; return '約' + Math.floor(h) + '時間' + (h % 1 ? '半' : ''); };
+const spanTxt = (r, c) => { const a = Math.floor(baseMin(r, c) / 60), b = Math.round(totalMin(r, c) / 60); return b > a ? '約' + a + '〜' + b + '時間' : halfTxt(totalMin(r, c)); };
+const winTxt = (c) => { const w = winMin(c); return !(w > 0) ? '－' : Math.floor(w / 60) + '時間' + (w % 60 ? (w % 60) + '分' : ''); };
+const today = () => new Date();
+const WD = '日月火水木金土';
+const dateTxt = (d) => (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
+const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+// 条件に合うルートを返す(同じ条件なら前の結果を使う)
+const sCache = new Map(), sPart = new Map(); // sPart: 探索の上限に達して、途中で打ち切ったか
+const sKey = (c, budget) => JSON.stringify([c.fast, !!c.mk, !!c.gray, !!c.noThru, c.keep || 0, c.from, c.to, c.ic, c.start, c.end, c.len, c.xfer, c.xmin, c.meal, c.rare, c.want, c.avoid, c.mustLine, c.noLine, c.mustSt, c.noSt, c.prev, c.prev ? ridden : 0, budget || 0]);
+function searchRoutes(c, budget) {
+  const key = sKey(c, budget);
+  if (!sCache.has(key)) { if (sCache.size > 60) { sCache.clear(); sPart.clear(); }
+    const res = E.find(c, ridden, budget); // 券売機モードも同じ E.find() でさがす
+    res.routes.forEach((r) => rCache.set((c.fast ? 'f:' : '') + r.id, r)); sCache.set(key, res.routes); sPart.set(key, !!res.partial); }
+  return sCache.get(key);
+}
+// 探索の上限で打ち切ったときの知らせ(先に searchRoutes() を呼んでおく)
+const partNote = (c, st) => sPart.get(sKey(c)) ? `<p class="note partial" style="${st || ''}">探索上限に達したため、候補は一部です。条件をしぼると、ほかのルートが出ることがあります。</p>` : '';
+function sorted(rs) {
+  const a = rs.slice();
+  if (ui.sort === 1) a.sort((x, y) => x.km - y.km);
+  if (ui.sort === 2) a.sort((x, y) => xfers(x) - xfers(y) || y.km - x.km);
+  if (ui.sort === 3) a.sort((x, y) => baseMin(x, cond) - baseMin(y, cond) || y.km - x.km);
+  return a;
+}
+// 「条件を変えると、もっと見つかります」の候補
+function suggestions(c) {
+  const n0 = searchRoutes(c).length, out = [];
+  if (n0 >= 8) return out; // もう十分ある
+  const tryIt = (label, o) => { const g = searchRoutes(Object.assign({}, c, o), c.mk ? 500000 : 1500000).length - n0; if (g > 0) out.push({ label, o, g }); };
+  const e = toMin(c.end);
+  if (e < 24 * 60 - 1) { const t = Math.min(e + 120, 23 * 60 + 59); tryIt(pad(Math.floor(t / 60)) + ':' + pad(t % 60) + ' までにする', { end: pad(Math.floor(t / 60)) + ':' + pad(t % 60) }); }
+  [1, 2, 0].forEach((i) => { if (i !== c.len) tryIt('長さを「' + LENS[i] + '」にする', { len: i }); });
+  if (c.xfer < 12) tryIt('乗換を' + (c.xfer + 2) + '回までにする', { xfer: c.xfer + 2 });
+  if (c.want.length || c.avoid.length) tryIt('方面をおまかせにする', { want: [], avoid: [] });
+  if (c.mustLine.length || c.noLine.length || c.mustSt.length || c.noSt.length) tryIt('路線・駅の指定を外す', { mustLine: [], noLine: [], mustSt: [], noSt: [] });
+  if (!c.rare) tryIt('本数の少ない路線も使う', { rare: true });
+  if (c.mk) return out.sort((a, b) => b.g - a.g).slice(0, 2); // 末期モードは駅の重なりを見ないので、入れかえ・別の到着駅の提案はいらない
+  if (c.from !== c.to && E.ticket(c.to, c.from, c.ic)) { const n = searchRoutes(Object.assign({}, c, { from: c.to, to: c.from })).length; if (n) out.push({ label: '出発と到着を入れかえる（' + c.to + '→' + c.from + '）', o: { from: c.to, to: c.from }, g: n, swap: true }); }
+  // 同じ運賃で行ける別の到着駅(着駅を途中で通れないせいで遠回りしかできないときに効く)
+  if (c.from !== c.to) { const tk0 = E.ticket(c.from, c.to, c.ic); let bestD = null;
+    if (tk0) E.dests(c.from, c.ic).filter((d) => d.fare === tk0.fare && d.n !== c.to).slice(0, 3).forEach((d) => { const n = searchRoutes(Object.assign({}, c, { to: d.n })).length; if (n > 0 && (!bestD || n > bestD.g)) bestD = { label: '到着駅を' + d.n + 'にする（同じ' + d.fare + '円）', o: { to: d.n }, g: n, swap: true }; });
+    if (bestD) out.push(bestD); }
+  const sw = out.find((x) => x.swap), rest = out.filter((x) => !x.swap).sort((a, b) => b.g - a.g).slice(0, 2);
+  return rest.concat(out.filter((x) => x.swap));
+}
+const detailTxt = (c) => (c.mk ? ['末期モード'] : []).concat([LENS[c.len]], ['乗換' + c.xfer + '回まで']).concat(c.mustLine.map((n) => n + 'に乗る'), [c.exp ? '特急あり' : '特急なし']).join('・') + ' ほか';
+const sumTxt = (c) => (c.mk ? ['末期モード'] : []).concat([c.start + '〜' + c.end]).concat(c.want.map((g) => g + '方面'), [LENS[c.len], c.exp ? '特急あり' : '特急なし'], c.ic ? ['ICで乗る'] : []).join('・');
+
+/* ===== 部品 ===== */
+const CHECK = (s, w) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 3}" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>`;
+// 運賃のよりどころ: いちばん短い道の営業キロと区分。幹線だけの道のりのときに出す
+function basisHtml() {
+  const t = cond.from === cond.to ? null : E.ticket(cond.from, cond.to, cond.ic);
+  if (!t || !t.band) return '';
+  return `<p class="tkl" aria-label="運賃の根拠">営業キロ ${t.km}km（${t.band[0]}〜${t.band[1]}kmの区分）の${cond.ic ? 'IC' : 'きっぷ'}運賃です</p>`;
+}
+function ticketHtml() {
+  const d = today(), from = cond.from, to = cond.to, tot = from.length + to.length, big = tot <= 6, fs = big ? 30 : Math.max(11, Math.round(30 * 6.6 / tot));
+  const sp = (s) => { const e = !big ? .08 : s.length <= 2 ? 1 : .45; return `<span style="letter-spacing:${e}em;margin-right:-${e}em">${esc(s)}</span>`; };
+  return `<section aria-label="きっぷ" class="tkw"><div class="ticket" aria-label="きっぷ ${esc(from)}から${esc(to)} ${fare()}円">
+<span class="band" aria-hidden="true"></span><span class="t1">乗車券</span>
+<span class="t2"${big ? '' : ` style="font-size:calc(${fs}*var(--u));min-height:calc(39*var(--u))"`}><a href="#/from" class="tkst" aria-label="出発駅 ${esc(from)}（押すと変える）">${sp(from)}</a><svg aria-hidden="true" viewBox="0 0 26 14" fill="currentColor"><path d="M0 5h16V0l10 7-10 7V9H0z"/></svg><a href="#/station" class="tkst" aria-label="到着駅 ${esc(to)}（押すと変える）">${sp(to)}</a></span>
+<span class="t3">経由：${from === to ? '一周' : '－－－'}</span>
+<span class="t4"><span><b>${d.getMonth() + 1}</b>月<b>${d.getDate()}</b>日当日限り有効</span><span class="yen">￥${fare()}</span></span>
+<span class="t5">下車前途無効</span>
+<span class="t6"><span>${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}<br><b>00000-00</b></span><span>大回りジェネレータ発行</span></span></div><p class="tkl">駅名を押すと、出発駅・到着駅を変えられます</p>${basisHtml()}</section>`;
+}
+const timeHtml = () => `<section aria-label="使える時間" style="display:flex;flex-direction:column;gap:2px"><span class="lab">使える時間</span><div class="timeR">
+<button type="button" class="timeB" data-time="start" aria-label="出発 ${esc(cond.start)}">${esc(cond.start)}<input type="time" tabindex="-1" aria-hidden="true" value="${esc(cond.start)}" data-tin="start"></button><span>から</span>
+<button type="button" class="timeB" data-time="end" aria-label="帰着 ${esc(cond.end)}">${esc(cond.end)}<input type="time" tabindex="-1" aria-hidden="true" value="${esc(cond.end)}" data-tin="end"></button><span>まで</span>
+<span class="dur">${winTxt(cond)}</span></div></section>`;
+function mapHtml(pc) {
+  const o = E.xy(cond.from), hx = Math.max(2, Math.min(80, (o[0] + 7) / 342 * 100)), hy = Math.max(0, (o[1] - 24) / 300 * 100);
+  const circles = REGIONS.map((g) => cond.want.includes(g[0]) ? `<circle cx="${g[1]}" cy="${g[2]}" r="40" style="fill:var(--tk)"/>` : cond.avoid.includes(g[0]) ? `<circle cx="${g[1]}" cy="${g[2]}" r="26" stroke-width="${pc ? 1.2 : 1.5}" stroke-dasharray="4 5" style="stroke:var(--sub)"/>` : '').join('');
+  const chips = REGIONS.map((g) => { const w = cond.want.includes(g[0]), a = cond.avoid.includes(g[0]);
+    return `<button type="button" class="chip${w ? ' want' : a ? ' avoid' : ''}" data-region="${esc(g[0])}" aria-pressed="${w || a}" aria-label="${esc(g[0])}${w ? '（行きたい）' : a ? '（さけたい）' : ''}" style="left:${g[1] / 342 * 100}%;top:${g[2] / 300 * 100}%;transform:translate(-50%,-50%)">${w ? '✓ ' : ''}${esc(g[0])}</button>`; }).join('');
+  return `<div class="map"><svg aria-hidden="true" viewBox="0 0 342 300" fill="none" stroke-linecap="round" stroke-linejoin="round">${circles}<path d="${NET}" stroke-width="${pc ? 1.2 : 1.6}" style="stroke:var(--bd)"/><circle cx="${o[0].toFixed(1)}" cy="${o[1].toFixed(1)}" r="${pc ? 5 : 6}" style="fill:var(--tx)"/></svg>${chips}<div class="here" style="left:${hx}%;top:${hy}%">${esc(cond.from)}</div></div>`;
+}
+const tapSeg = (pc) => `<div role="group" aria-label="${pc ? 'クリック' : 'タップ'}したときの動き" class="seg"><button type="button" data-tap="want" aria-pressed="${ui.tap === 'want'}">行きたい</button><button type="button" data-tap="avoid" aria-pressed="${ui.tap === 'avoid'}">さけたい</button></div>`;
+const detailLink = () => `<a href="#/detail" class="rowlink"><span><strong>詳細条件</strong><small>${esc(detailTxt(cond))}</small></span><span class="ch">›</span></a><a href="#/make" class="rowlink" style="border-top-width:1px"><span><strong>ルートを自分で作る</strong><small>路線図をなぞって組み立てる</small></span><span class="ch">›</span></a><a href="kiosk.html" class="rowlink" style="border-top-width:1px"><span><strong>券売機モード</strong><small>券売機の画面で、きっぷを買う流れで探す</small></span><span class="ch">›</span></a>`;
+const cta = () => `<a href="#/search" class="cta"><span class="n">${searchRoutes(cond).length}</span>ルートを見る</a>`;
+const thumb = (r) => `<svg aria-hidden="true" width="92" height="81" viewBox="0 0 342 300" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${NET}" stroke-width="4" style="stroke:var(--bd)"/>${r.legs.map((l) => `<path d="${l[4]}" stroke="${l[3]}" stroke-width="13"/>`).join('')}<circle cx="${E.xy(r.from)[0].toFixed(1)}" cy="${E.xy(r.from)[1].toFixed(1)}" r="13" style="fill:var(--tx)"/></svg>`;
+function cardHtml(r, tag, meta, cur, tagCls, no) {
+  return `<a href="#/route/${esc(r.id)}" class="card"${cur ? ' aria-current="true"' : ''}>${thumb(r)}<span>${no ? `<span class="tag no">${no}件目</span>` : ''}${tag ? `<span class="tag${tagCls || ''}">${esc(tag)}</span>` : ''}${r.gray ? '<span class="tag gray">グレー</span>' : ''}<span class="km"><b>${Math.round(r.km)}</b><i>km</i></span><span class="meta">${esc(meta)}</span><span class="via">${esc(r.via)}</span></span></a>`;
+}
+function listHtml(rs, curId, H) {
+  const sg = suggestions(cond);
+  return `<div class="lh"><${H}>${rs.length ? rs.length + 'つのルート' : 'ルートなし'}</${H}><button type="button" data-act="sort" aria-label="並べかえ（いまは${SORTS[ui.sort]}）">${SORTS[ui.sort]}</button></div>
+${rs.map((r, i) => cardHtml(r, rs.length > 1 && r === rs.slice().sort((a, b) => b.km - a.km)[0] ? 'いちばん長い' : '', halfTxt(baseMin(r, cond)) + '・乗換' + xfers(r) + '回', r.id === curId, '', i + 1)).join('')}
+${rs.length >= cond.keep && cond.keep < 64 ? '<div class="more"><button type="button" data-act="moreRes">もっと出す（＋8件）</button></div>' : ''}
+${rs.length ? '' : `<p class="empty">${winMin(cond) > 0 ? 'この条件に合うルートは見つかりませんでした。' : '使える時間が0分です。出発と帰着の時刻を見直してください。'}</p>`}
+${sg.length ? `<div class="more"><span class="lab">条件を変えると、もっと見つかります</span>${sg.map((s, i) => `<button type="button" data-sg="${i}">${esc(s.label)}<b>＋${s.g} ›</b></button>`).join('')}</div>` : ''}`;
+}
+const sumHtml = (wide) => `<a href="#/" class="sum"><span><strong>${esc(cond.from)} → ${esc(toTxt(cond.from, cond.to))}　${cond.ic ? 'IC ' : ''}<span class="n">${fare()}</span>円</strong><small>${esc(sumTxt(cond))}</small></span>${wide ? '' : '<span class="chg">変更</span>'}</a>`;
+function rmapHtml(r, wide, img) {
+  // 乗る範囲だけを大きく写す(k = 縮尺。線の太さや文字もそれに合わせる)
+  const names = r.stops.map((s) => s[0]), P = names.map((n) => E.xy(n)), o = E.xy(r.from), end = E.xy(r.to), all = r.hopSt.map((n) => E.xy(n)).concat(P);
+  let x0 = Math.min.apply(null, all.map((p) => p[0])), x1 = Math.max.apply(null, all.map((p) => p[0])), y0 = Math.min.apply(null, all.map((p) => p[1])), y1 = Math.max.apply(null, all.map((p) => p[1]));
+  const W = Math.max((x1 - x0) * 1.5, (y1 - y0) * 1.3 * 342 / 300, 40), H = W * 300 / 342, k = W / 342; x0 = (x0 + x1) / 2 - W / 2; y0 = (y0 + y1) / 2 - H / 2;
+  const f = (v) => v.toFixed(2);
+  const dots = names.slice(1, -1).map((n, i) => `<circle cx="${f(P[i + 1][0])}" cy="${f(P[i + 1][1])}" r="${f(3.5 * k)}"/>`).join('') + (r.loop ? '' : `<circle cx="${f(end[0])}" cy="${f(end[1])}" r="${f(4.5 * k)}" stroke-width="${f(3 * k)}"/>`);
+  // 駅名: 出発駅は左、到着駅は右、乗換駅は空いているところに置く(重なるものは出さない)
+  const boxes = [], out = [];
+  const put = (n, p, cls, sides) => { const w = (n.length * 13 + 2) * k;
+    for (const sd of sides) { const x = sd === 'l' ? p[0] - 8 * k - w : sd === 'r' ? p[0] + 8 * k : p[0] - w / 2, y = sd === 'u' ? p[1] - 9 * k : sd === 'd' ? p[1] + 19 * k : p[1] + 5 * k;
+      if (x < x0 || x + w > x0 + W || y < y0 + 12 * k || y > y0 + H - 2 * k || boxes.some((b) => x < b[0] + b[2] && b[0] < x + w && Math.abs(y - b[1]) < 14 * k)) continue;
+      boxes.push([x, y, w]); out.push(`<text x="${f(x)}" y="${f(y)}"${cls}>${esc(n)}</text>`); return; } };
+  put(r.from, o, ' class="e"', r.loop ? ['l', 'r', 'u', 'd'] : ['l', 'u', 'd', 'r']);
+  if (!r.loop) put(r.to, end, ' class="e"', ['r', 'd', 'u', 'l']);
+  names.slice(1, -1).forEach((n, i) => { if (n !== r.from && n !== r.to) put(n, P[i + 1], '', P[i + 1][0] > x0 + W * .7 ? ['l', 'r', 'u', 'd'] : ['r', 'l', 'u', 'd']); });
+  const svg = `<svg class="rmap" role="img" aria-label="${esc(r.from + 'から' + names.slice(1, -1).join('、') + 'を回って' + r.to + 'に着く経路図')}" viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(H)}" fill="none" stroke-linecap="round" stroke-linejoin="round" style="font-size:${f(13 * k)}px"><path d="${NET}" stroke-width="${f(1.2 * k)}" style="stroke:var(--bd)"/>${r.legs.map((l) => `<path d="${l[4]}" stroke="${l[3]}" stroke-width="${f(4 * k)}"/>`).join('')}<g style="fill:var(--bg);stroke:var(--tx)" stroke-width="${f(2 * k)}">${dots}</g><circle cx="${f(o[0])}" cy="${f(o[1])}" r="${f(6 * k)}" style="fill:var(--tx)"/>${out.join('')}</svg>`;
+  if (!img) return svg;
+  // 共有画像用: 色と文字をSVGの中に入れて、単独の画像として読めるようにする
+  return svg.replace(/var\(--bd\)/g, '#C9CED6').replace(/var\(--tx\)/g, '#0E1116').replace(/var\(--bg\)/g, '#FFFFFF').replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${img}" height="${Math.round(img * 300 / 342)}" `).replace('</svg>', "<style>text{font-weight:700;fill:#0E1116;stroke:#fff;stroke-width:3px;paint-order:stroke;font-family:'Zen Kaku Gothic New','Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif}text.e{font-weight:900}</style></svg>");
+}
+function itinHtml(r) {
+  const last = r.stops.length - 1;
+  let h = '<div class="it-h"><span>km</span><span></span><span><span>駅・列車</span><span>乗っている時間・本数の目安</span></span></div>';
+  r.stops.forEach((s, i) => {
+    const up = i > 0 ? `<i class="u" style="background:${r.legs[i - 1][3]}"></i>` : '', dn = i < last ? `<i class="d" style="background:${r.legs[i][3]}"></i>` : '';
+    h += `<div class="it-r"><div class="it-km">${i ? s[1] : 0}</div><div class="it-rail">${up}${dn}<b${i === 0 ? ' class="s"' : i === last ? ' class="g"' : ''}></b></div><div class="it-st"><strong${i === 0 || i === last ? ' class="e"' : ''}>${esc(s[0])}</strong>${i === 0 ? '<span class="k">ここできっぷを買う</span>' : i === last ? '<span class="k">ここではじめて改札を出る</span>' : s[2] ? '<span class="k">折り返し可</span>' : '<span>乗換</span>'}</div></div>`;
+    if (s[2]) h += `<div class="it-r l tb"><div class="it-km"></div><div class="it-rail">${i < last ? `<i style="background:${r.legs[i][3]}"></i>` : ''}</div><div class="it-ln"><span class="t">${esc(s[2])}</span></div></div>`;
+    if (i < last) { const l = r.legs[i], w = l[5] && l[5].warn, tph = l[5] && l[5].tph;
+      h += `<div class="it-r l${w ? ' w' : ''}"><div class="it-km"></div><div class="it-rail"><i style="background:${l[3]}"></i></div><div class="it-ln"><span><span><strong>${esc(l[5] && l[5].disp || l[0])}</strong>　${esc(l[1])}</span><span class="m">${durTxt(l[2])}${tph ? '・毎時' + tph + '本' : ''}</span></span>${w ? `<span class="w">${esc(w)}</span>` : ''}${legTags(r, i)}</div></div>`; }
+  });
+  return `<section aria-label="旅程" class="itin">${h}</section>`;
+}
+// グリーン車・特急: 全部の区間で使うわけではないので、使う区間を選ぶ(券売機モードと同じ)。選んだ区間だけ、脚の下に色つきの札を出し、料金を合計する
+const exSel = {}; // ルートid → 選んだ区間のキー
+const exSecs = (r) => (E.expOptions(r) || []).map((e) => { const sh = r.stopHop, lg = []; for (let k = 0; k < sh.length - 1; k++) if (sh[k] < e.j && sh[k + 1] > e.i) lg.push(k); return Object.assign({ lg, fee: E.expFee(e.km, false), car: E.expFee(e.km, true) }, e); });
+// 選べる区間の一覧: グリーン券(続けて乗る分は1枚) と 特急券
+const exItems = (r) => {
+  const g = [], gs = []; r.legs.forEach((_, i) => { const j = grStart(r, i); if (j >= 0) gs.push([i, j - 1]); });
+  gs.forEach(([a, b]) => { const km = Math.round(Math.abs(r.stops[b + 1][1] - r.stops[a][1]) * 10) / 10, ln = r.legs.slice(a, b + 1).map((l) => l[5] && l[5].disp || l[0]).filter((n, i, v) => v.indexOf(n) === i).join('・');
+    g.push({ k: 'g' + a + '-' + b, kind: 'g', a: r.stops[a][0], b: r.stops[b + 1][0], km, name: ln + 'のグリーン車', sub: b > a ? '続けて乗るので1枚' : '', fee: E.greenFee(km, true), alt: '紙・車内 ' + yenS(E.greenFee(km, false)), altL: 'Suica', lg: Array.from({ length: b - a + 1 }, (_, x) => a + x), c: '#1F8F3A' }); });
+  exSecs(r).forEach((e) => g.push({ k: 'x' + e.id + '-' + e.i + '-' + e.j, kind: 'e', a: e.a, b: e.b, km: e.km, name: e.n, sub: '', fee: e.fee, alt: '車内 ' + yenS(e.car), altL: '事前', lg: e.lg, c: e.c }));
+  return g; };
+const yenS = (n) => n.toLocaleString() + '円';
+const exOn = (r) => exItems(r).filter((x) => (exSel[r.id] || {})[x.k]);
+const legTags = (r, i) => { if (!cond.exp) return '';
+  const t = exOn(r).filter((x) => x.lg.includes(i)).map((x) => x.kind === 'g' ? '<span class="tg g"><b>G</b>グリーン車</span>' : `<span class="tg e" style="--tc:${x.c}"><b>特急</b>${esc(x.name)}　${esc(x.a)}〜${esc(x.b)}</span>`);
+  return t.length ? `<span class="tgs">${t.join('')}</span>` : ''; };
+function exHtml(r) { if (!cond.exp) return '';
+  const it = exItems(r), on = exOn(r), sel = exSel[r.id] || {};
+  const row = (x) => `<li><button type="button" class="xr ${x.kind}${sel[x.k] ? ' on' : ''}" style="--tc:${x.c}" data-act="exTog" data-id="${esc(r.id)}" data-k="${esc(x.k)}" aria-pressed="${!!sel[x.k]}"><span class="xb">${x.kind === 'g' ? 'G' : '特急'}</span><span class="xm"><strong>${esc(x.a)} ⇒ ${esc(x.b)}</strong><small>${esc(x.name)}　${x.km}km${x.sub ? '　' + esc(x.sub) : ''}</small></span><span class="xp"><b>${yenS(x.fee)}</b><small>${x.altL}　${x.alt}</small></span><span class="xk" aria-hidden="true">${sel[x.k] ? '✓' : ''}</span></button></li>`;
+  const tot = on.reduce((t, x) => t + x.fee, 0), fare = rtk(r).fare;
+  return `<section aria-label="グリーン券・特急券" class="xc"><h2 class="sec-h" style="margin:0 0 4px">グリーン車・特急を使う区間</h2><p class="note" style="margin:0 0 8px">使う区間を押して選びます(選ばなければ使いません)</p>${it.length ? `<ul>${it.map(row).join('')}</ul>` : '<p class="note" style="margin:0">このルートに、グリーン車と特急はありません</p>'}
+${it.length ? `<div class="xt"><span>運賃 ${yenS(fare)}</span><span>＋ 選んだ料金 ${on.length ? yenS(tot) : '0円'}</span><strong>合計 ${yenS(fare + tot)}</strong></div>` : ''}<p class="note" style="margin:8px 0 0">グリーン車は自由席で、料金はSuica(紙・車内は高め)。特急は首都圏の特急料金の事前料金で、座席未指定の特急券も同額。こどもは特急が半額、グリーンは大人と同額。停車駅は目安で、列車によって停まらない駅があります。特急のグリーン車は未対応</p></section>`; }
+// グリーン車: 改札を出ずに続けて乗るグリーン車は1枚で通し(中央線快速はほかの線と通しにできない)。
+// leg i がグリーン券の始まりなら、その券の終わりの駅の番号を返す。始まりでなければ -1
+const grStart = (r, i) => { const g = (k) => k >= 0 && k < r.legs.length && E.hasGreen(r.legs[k][0]), cu = (k) => r.legs[k][0] === '中央線快速';
+  if (!g(i) || (g(i - 1) && !cu(i) && !cu(i - 1))) return -1;
+  let j = i; while (g(j + 1) && !cu(j) && !cu(j + 1)) j++; return j + 1; };
+const ttLink = (r) => `<a class="tt" target="_blank" rel="noopener" href="https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(r.stops[0][0])}&to=${encodeURIComponent(r.stops[1][0])}">発車時刻を乗換案内でしらべる<span>›</span></a>`;
+const isSaved = (id) => saved.some((s) => s.id === id);
+// ルートの調整: 乗換駅を通らない・路線に乗らない・寄りたい駅を足す。条件(詳細条件と同じ noSt/noLine/mustSt)に足して、いまのルートにいちばん近いルートをさがしなおす
+// ルートの画面のいちばん上に出す、すぐ使える調整
+const mkOdd = (r) => !!r.mk && !E.buildRoute(r.from, r.to, r.pcs.map((p) => p.slice(0, 3))); // 末期モードで、ふつうの大回りにならないルート
+const okLine = (r, ic) => r.gray ? `<p class="okline mkl">グレー：途中で通った${esc(r.to)}で最後に降りる「6の字」の形です。JRの回答が分かれていて、係員の判断しだいで認められないおそれがあります</p>` : mkOdd(r) ? `<p class="okline mkl">末期モード：同じ駅を、停まらずに2回通る(線路は別)。正規の大回り(きっぷの経路)にはならない</p>` : `<p class="okline">${ic}ルール上、成立しています</p>`;
+function adjQuick(r) {
+  const q = (act, t, on) => `<button type="button" class="qa${on ? ' on' : ''}" data-act="${act}" data-id="${esc(r.id)}"${on != null ? ` aria-pressed="${!!on}"` : ''}>${t}</button>`;
+  return `<div class="adj adjq" role="group" aria-label="すぐ調整"><div class="row">${q('adjFast', '⚡ 速い列車を優先', cond.fast)}${xfers(r) > 0 ? q('adjFewer', '乗換を減らす') : ''}${q('adjLonger', 'もっと長く')}${q('adjShorter', 'もっと短く')}${r.mk ? '' : q('mkFrom', '✎ 路線図で手直し')}</div></div>`;
+}
+const onceOf = (r) => (ui.once && r && ui.once.id === r.id ? ui.once.lines : []);
+function adjHtml(r) {
+  const mid = r.stops.slice(1, -1).map((s) => s[0]).filter((n, i, a) => a.indexOf(n) === i), lines = r.legs.map((l) => l[0]).filter((n, i, a) => a.indexOf(n) === i);
+  const b = (k, v, t) => `<button type="button" data-adj="${k}" data-v="${esc(v)}">${esc(t)}</button>`;
+  const once = onceOf(r);
+  const cur = [].concat(cond.mustSt.map((n) => ['mustSt', n, n + 'を通る']), cond.noSt.map((n) => ['noSt', n, n + 'を通らない']), cond.noLine.map((n) => ['noLine', n, n + 'に乗らない']), once.map((n) => ['noLine', n, n + 'に乗らない（この1回）', 1]));
+  const lb = (n) => once.includes(n) ? `<button type="button" class="on" data-adj="noLine" data-v="${esc(n)}" aria-pressed="true">✓ ${esc(n)}に乗らない</button>` : `<button type="button" data-adj="noLine" data-v="${esc(n)}" aria-pressed="false">× ${esc(n)}</button>`;
+  return `<section aria-label="ルートの調整" class="adj"><h2>このルートを調整する</h2>
+${cur.length ? `<small>いまの調整（押すと外す）</small><div class="row">${cur.map((x) => `<button type="button" class="on" data-unadj="${x[0]}" data-v="${esc(x[1])}"${x[3] ? ' data-once="1"' : ''}>✓ ${esc(x[2])} ×</button>`).join('')}</div>` : ''}
+<small>乗らない路線（押すと、それ以外はなるべく今のまま組み直します。✓が乗らないことにした路線。もう一度押すと戻します）</small><div class="row">${once.concat(lines.filter((n) => !once.includes(n))).map(lb).join('')}</div>
+${lines.includes('常磐線') ? `<small>乗り換え方（常磐線に東京・品川からそのまま乗る形をやめて、日暮里や上野で乗りかえます）</small><div class="row"><button type="button" data-thru="1">直通をやめて乗りかえる</button></div>` : ''}
+<small>通らない駅・寄りたい駅</small><div class="row">${mid.map((n) => b('noSt', n, '× ' + n)).join('')}<button type="button" data-act="adjMust" data-id="${esc(r.id)}">＋ 寄りたい駅</button></div>
+</section>`;
+}
+// いまのルートといちばん重なるルート(同じなら長いほう)
+function closest(rs, r) { const ks = new Map(); r.hopKeys.forEach((k, i) => ks.set(k, r.hopKm[i])); let best = null, bs = -1;
+  rs.forEach((q) => { let sh = 0; q.hopKeys.forEach((k, i) => { if (ks.has(k)) sh += q.hopKm[i]; }); if (sh > bs + 1e-6 || (Math.abs(sh - bs) < 1e-6 && q.km > best.km)) { bs = sh; best = q; } }); return best; }
+function adjust(r, o, msg, strict, once) { // once: 乗らない路線など、この1回だけの調整(条件には残さない)
+  const before = { mustSt: cond.mustSt, noSt: cond.noSt, noLine: cond.noLine, xfer: cond.xfer, len: cond.len };
+  // そのままで見つからなければ、乗換を4回ふやす・長さを一段短くする、の順にゆるめてみる
+  const tries = [[{}, '']]; if (!strict && cond.xfer < 20) tries.push([{ xfer: Math.min(20, cond.xfer + 4) }, '乗換を' + Math.min(20, cond.xfer + 4) + '回までにして']);
+  if (!strict && cond.len > 0 && cond.len < 3) { tries.push([{ len: cond.len - 1 }, '長さを「' + LENS[cond.len - 1] + '」にして']); if (cond.xfer < 20) tries.push([{ len: cond.len - 1, xfer: Math.min(20, cond.xfer + 4) }, '長さを「' + LENS[cond.len - 1] + '」、乗換を' + Math.min(20, cond.xfer + 4) + '回までにして']); }
+  let n = null;
+  for (const t of tries) { setCond(Object.assign({}, before, o, t[0])); n = closest(searchRoutes(cond), r); if (n) { msg = t[1] + msg; break; } }
+  if (!n) { setCond(Object.assign({ noThru: false }, before)); render(); return toast('その調整では、条件に合うルートが見つかりませんでした'); }
+  if (once) { const ol = (o.noLine || []).filter((x) => !before.noLine.includes(x)); ui.once = ol.length ? { id: n.id, lines: ol } : null; setCond({ noLine: before.noLine, noThru: false }); } // 1回きり。次の検索には持ちこさない(どれを外したかは、そのルートの画面にだけ出す)
+  location.hash = '#/route/' + encodeURIComponent(n.id);
+  setTimeout(() => { const t = document.getElementById('toast'); if (t.textContent.startsWith(msg)) t.hidden = true; }, 8000);
+  toast(msg, '元に戻す', () => { setCond(before); document.getElementById('toast').hidden = true; location.hash = '#/route/' + encodeURIComponent(r.id); render(); });
+}
+// ルートを画像にする(共有用)。スマホの共有シートで画像として送れる
+async function routeImageBlob(r) {
+  const W = 1080, P = 64, F = "'Zen Kaku Gothic New','Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif", tk = rtk(r), n = r.stops.length;
+  const MW = W - 2 * P, MH = Math.round(MW * 300 / 342);
+  let mapImg = null;
+  try { const u = URL.createObjectURL(new Blob([rmapHtml(r, false, MW)], { type: 'image/svg+xml' })); mapImg = new Image(); mapImg.src = u; await mapImg.decode(); URL.revokeObjectURL(u); } catch (e) { mapImg = null; }
+  const MY = 500, TL = MY + (mapImg ? MH + 50 : 0);
+  const H = 520 + (mapImg ? MH + 50 : 0) + (n - 1) * 150 + 40 + (r.gray ? 190 : 0) + 90;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const wrap = (t, x, y, mw, lh, font, col) => { g.font = font; g.fillStyle = col; let line = '', yy = y; for (const ch of t) { if (g.measureText(line + ch).width > mw) { g.fillText(line, x, yy); line = ch; yy += lh; } else line += ch; } g.fillText(line, x, yy); return yy; };
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#0E1116'; g.fillRect(0, 0, W, 150);
+  g.fillStyle = '#FFFFFF'; g.font = `700 40px ${F}`; g.fillText('大回りジェネレータ', P, 92); g.font = `500 28px ${F}`; g.fillStyle = '#A9B1BD'; g.textAlign = 'right'; g.fillText(r.gray ? 'グレーなルート' : 'ルール上、成立', W - P, 92); g.textAlign = 'left';
+  g.fillStyle = '#0E1116'; g.font = `700 76px ${F}`; g.fillText(`${tk.fare}円で ${r.km}km`, P, 270);
+  g.font = `500 40px ${F}`; g.fillStyle = '#39414D'; g.fillText(`${r.from} → ${toTxt(r.from, r.to)}　${cond.ic ? 'IC' : 'きっぷ'}`, P, 340);
+  const sp = E.spanMins(r, cond), a = Math.floor(sp[0] / 60), b = Math.round(sp[1] / 60), tm = b > a ? `約${a}〜${b}時間` : durTxt(sp[1]);
+  [['所要時間の目安', tm], ['乗換', `${n - 2}回`], ['きっぷの距離', `${tk.km}km`]].forEach((x, i) => { const cx = P + i * 320; g.font = `500 26px ${F}`; g.fillStyle = '#6B7482'; g.fillText(x[0], cx, 410); g.font = `700 40px ${F}`; g.fillStyle = '#0E1116'; g.fillText(x[1], cx, 462); });
+  if (mapImg) { g.fillStyle = '#F4F6F9'; g.fillRect(P, MY, MW, MH); g.drawImage(mapImg, P, MY, MW, MH); }
+  let y = TL + 40;
+  for (let i = 0; i < n; i++) {
+    const st = r.stops[i], leg = r.legs[i];
+    if (leg) { g.fillStyle = leg[3] || '#888'; g.fillRect(P + 88, y + 18, 12, 132);
+      g.font = `700 32px ${F}`; g.fillStyle = '#0E1116'; g.fillText(`${leg[0]}　${leg[1]}`, P + 136, y + 74); g.font = `500 26px ${F}`; g.fillStyle = '#6B7482'; g.fillText(`乗車 約${leg[2]}分`, P + 136, y + 116); }
+    g.beginPath(); g.arc(P + 94, y + 8, 22, 0, Math.PI * 2); g.fillStyle = i === 0 || i === n - 1 ? '#0E1116' : '#FFFFFF'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#0E1116'; g.stroke();
+    g.font = `700 44px ${F}`; g.fillStyle = '#0E1116'; g.fillText(st[0], P + 150 - 14, y + 22 - (leg ? 0 : 0)); 
+    g.textAlign = 'right'; g.font = `500 30px ${F}`; g.fillStyle = '#6B7482'; g.fillText(`${st[1]}km`, W - P, y + 22); g.textAlign = 'left';
+    y += 150; }
+  if (r.gray) { g.fillStyle = '#FFF3D6'; g.fillRect(P, y - 40, W - 2 * P, 100); wrap('6の字(通った駅に最後に降りる形)。JRの回答が分かれています', P + 24, y + 12, W - 2 * P - 48, 36, `700 28px ${F}`, '#8A5A00'); y += 120; }
+  g.font = `500 24px ${F}`; g.fillStyle = '#8C94A0'; g.fillText('teri-jr.github.io/Tr/oomawari', P, H - 40);
+  return new Promise((res) => cv.toBlob((bl) => res(bl), 'image/png'));
+}
+const pcHeader = (cur) => `<header class="pc-h"><strong>大回り<span class="ver">v${APP_VERSION}</span></strong><nav>${[['#/', 'さがす', 's'], ['#/make', 'ルートを作る', 'm'], ['#/saved', '保存したルート', 'v'], ['#/guide', '使い方', 'g']].map((x) => `<a href="${x[0]}"${cur === x[2] ? ' aria-current="page"' : ''}>${x[1]}</a>`).join('')}<a href="kiosk.html">券売機モード</a><a href="index.html">新しい画面</a></nav></header>`;
+
+/* ===== 画面 ===== */
+const V = {};
+V.cond = (wide) => wide ? pcHeader('s') + `<main class="pc-cond"><div class="left"><h1 style="margin:0 0 18px;font-size:28px;font-weight:900;line-height:1.35">きっぷ1枚で、どこまで遠回りする？</h1>${ticketHtml()}<div style="margin-top:24px">${timeHtml()}</div><div style="margin-top:24px">${detailLink()}</div><div style="margin-top:28px">${cta()}</div></div>
+<section aria-label="方面" class="right"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><h2 style="font-size:18px;font-weight:900">どっち方面へ行く？</h2>${tapSeg(true)}</div>${mapHtml(true)}<p style="font-size:13px;color:var(--sub)">えらばなければ、方面はおまかせになります。</p></section></main>`
+  : `<div class="scr"><header class="hd pad"><strong>大回り<span class="ver">v${APP_VERSION}</span></strong><span style="display:flex;gap:14px"><a href="index.html" class="hl">新しい画面</a><a href="#/saved" class="hl">保存したルート</a></span></header>
+<div style="margin:8px 24px 0">${ticketHtml()}</div><div style="margin:20px 24px 0">${timeHtml()}</div>
+<section aria-label="方面" style="margin:24px 24px 0;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 style="font-size:15px;font-weight:900">どっち方面へ行く？</h1>${tapSeg(false)}</div>${mapHtml(false)}<p class="note">えらばなければ、方面はおまかせになります。</p></section>
+<section aria-label="詳細条件" class="grow" style="margin:14px 24px 0;display:flex;flex-direction:column">${detailLink()}</section><div class="foot">${cta()}</div></div>`;
+
+V.search = () => { const rs = sorted(searchRoutes(cond));
+  return `<div class="scr"><header class="hd"><a href="#/" class="back">‹ 条件</a><a href="#/saved" class="hl">保存したルート</a></header><div style="margin:4px 24px 0">${sumHtml(false)}</div>
+${partNote(cond, 'margin:12px 24px 0')}<section aria-label="ルート一覧" class="grow" style="margin:22px 24px 0;display:flex;flex-direction:column">${listHtml(rs, null, 'h1')}</section>
+<p class="note" style="padding:14px 24px 22px;font-size:11px">営業キロ・所要時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p></div>`; };
+
+const savB = (r) => `<button type="button" class="sq" data-act="save" data-id="${esc(r.id)}" aria-label="保存" aria-pressed="${isSaved(r.id)}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>`;
+const rodeB = (r) => `<button type="button" class="tt rode" data-act="rode" data-id="${esc(r.id)}" aria-pressed="${ridden.includes(r.id)}">${ridden.includes(r.id) ? '✓ このルートに乗った' : 'このルートに乗った'}<span>${ridden.includes(r.id) ? '取り消す' : '記録する'}</span></button>`;
+const ovHtml = (r, st) => { const o = overlap(r); return o.length ? `<p class="note" style="${st}">前回と重なる区間：${esc(o.join('、'))}</p>` : ''; };
+V.route = (r) => { const rs = sorted(searchRoutes(cond)), i = rs.findIndex((x) => x.id === r.id);
+  return `<div class="scr"><header class="hd"><a href="#/search" class="back">‹ 一覧</a><span class="n" style="font-size:14px;font-weight:600;color:var(--sub)">${i >= 0 ? (i + 1) + ' / ' + rs.length : ''}</span>
+<button type="button" class="icon-b" data-act="share" data-id="${esc(r.id)}" aria-label="共有"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button></header>
+<section aria-label="概要" style="padding:6px 24px 0;display:flex;flex-direction:column;gap:4px">${okLine(r, CHECK(16))}<h1 class="rt-h1">${rtk(r).fare}円で、${esc(r.title)}</h1>
+<p class="rt-km"><b>${r.km}</b><i>km</i><small>きっぷの距離の${Math.round(r.km / rtk(r).km)}倍</small></p><p class="rt-meta">${spanTxt(r, cond)}　・　乗換${xfers(r)}回　・　列車${r.legs.length}本</p></section><div style="margin:12px 24px 0">${adjQuick(r)}</div>
+<section aria-label="経路図" style="padding:10px 24px 0">${rmapHtml(r, false)}<p class="note" style="margin:8px 0 0">きっぷの経由（マルス券の印字の目安）：${esc(E.keiyu(r).join('・'))}</p></section><div class="grow" style="margin:18px 24px 0">${itinHtml(r)}</div>${cond.exp ? `<div style="margin:18px 24px 0">${exHtml(r)}</div>` : ''}
+<div style="margin:22px 24px 0">${adjHtml(r)}</div>
+<div style="margin:12px 24px 0">${ttLink(r)}${rodeB(r)}</div>${ovHtml(r, 'padding:14px 24px 0')}<p class="note" style="padding:14px 24px 0">時刻は載せていません。所要時間は目安です。${cond.ic ? 'ICカードは長時間の乗車で改札が閉まることがあります。止められたら有人改札で説明してください。' : '紙のきっぷで。ICカードは長時間の乗車で改札が閉まることがあります。'}</p>
+<div class="foot" style="display:flex;gap:10px">${savB(r)}<a href="#/ride" data-act="go" data-id="${esc(r.id)}" class="cta" style="flex-grow:1;width:auto">このルートで出発する</a></div></div>`; };
+
+// タブレット・PC: 左に一覧、中央にルート、(幅があれば)右に旅程
+V.result = (r, w3) => { const rs = sorted(searchRoutes(cond));
+  const it = r ? `<h2 class="sec-h">旅程</h2>${itinHtml(r)}<div style="margin-top:12px">${ttLink(r)}</div>${rodeB(r)}${ovHtml(r, 'margin-top:12px')}<p class="note" style="margin-top:12px">時刻は載せていません。所要時間は目安です。</p>` : '';
+  return pcHeader('s') + `<div class="res"><aside class="ls"><a href="#/" class="back">‹ 条件を変更</a>${sumHtml(true)}${partNote(cond, 'margin-top:12px')}<div style="margin-top:18px">${listHtml(rs, r && r.id, 'h2')}</div>
+<p class="note" style="margin-top:auto;padding-top:24px;font-size:11px">営業キロ・所要時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p></aside>
+<main class="mn">${r ? `${okLine(r, '✓ ')}<h1 class="rt-h1">${rtk(r).fare}円で、${esc(r.title)}</h1>
+<div class="stats"><div><small>距離・きっぷの${Math.round(r.km / rtk(r).km)}倍</small><span><b>${r.km}</b><i>km</i></span></div><div><small>所要時間の目安</small><span><b>${spanTxt(r, cond).replace(/時間.*/, '')}</b><i>${spanTxt(r, cond).replace(/^[^時]*/, '')}</i></span></div><div><small>乗換</small><span><b>${xfers(r)}</b><i>回</i></span></div><div><small>運賃</small><span><b>${rtk(r).fare}</b><i>円</i></span></div></div>
+<div style="margin:14px 0 4px">${adjQuick(r)}</div>${rmapHtml(r, true)}<p class="note" style="margin:8px 0 0">きっぷの経由（マルス券の印字の目安）：${esc(E.keiyu(r).join('・'))}</p><div class="acts"><button type="button" data-act="save" data-id="${esc(r.id)}" aria-pressed="${isSaved(r.id)}">${isSaved(r.id) ? '保存済み' : '保存'}</button><button type="button" data-act="share" data-id="${esc(r.id)}">共有</button><a href="#/ride" data-act="go" data-id="${esc(r.id)}">このルートで出発する</a></div><div style="margin-top:28px">${adjHtml(r)}</div>${w3 ? '' : `<div style="margin-top:32px;display:flex;flex-direction:column">${it}</div>`}` : '<p class="empty">左の条件を変えて、ルートをさがしてください。</p>'}</main>
+${w3 && r ? `<aside class="rs">${it}</aside>` : ''}</div>`; };
+
+const qBox = (ph) => `<label for="q" class="vh">駅名でさがす</label><input id="q" class="q" type="text" placeholder="${ph}" autocomplete="off" value="${esc(ui.q)}">`;
+const qHit = (q) => { const k = q.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96)); return (n, y) => !q || n.includes(q) || y.startsWith(k); };
+V.station = () => { const q = ui.q.trim(), hit = qHit(q), from = cond.from;
+  const row = (n, km, f, sub, off) => `<button type="button" class="st" data-st="${esc(n)}"${n === cond.to ? ' aria-current="true"' : ''}${off ? ' disabled style="opacity:.55"' : ''}><span><strong>${esc(n === from ? 'ぐるっと一周（' + n + 'にもどる）' : n)}</strong>${off ? `<small style="color:var(--wn)">${off}</small>` : n === cond.to ? '<small>えらんでいる駅</small>' : sub ? `<small>${sub}</small>` : ''}</span><span class="d">${km}km</span><span class="f"><b>${f}</b><i>円</i></span></button>`;
+  const ds = E.dests(from, cond.ic).filter((d) => hit(d.n, d.y)), a = ds, b = [];
+  const fg = []; ds.slice().sort((x, y) => x.fare - y.fare || x.km - y.km).forEach((d) => { const g = fg[fg.length - 1]; if (g && g.f === d.fare) g.l.push(d); else fg.push({ f: d.fare, l: [d] }); }); // 運賃ごとに安い順
+  const lp = E.isLoopStation(from) && !q ? E.ticket(from, from, false) : null;
+  return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ もどる</a><a href="#/from" class="hl">出発駅を変える</a></header>
+<section style="padding:4px 24px 0;display:flex;flex-direction:column;gap:12px"><h1 class="pg-h1">${esc(from)}から、<br>どこまでのきっぷを買う？</h1>${qBox('駅名・よみがなでさがす')}</section>
+<section aria-label="近い駅" id="stl" class="grow" style="margin:22px 24px 0;display:flex;flex-direction:column">${lp ? `<h2 class="sh2" style="padding-bottom:8px">同じ駅にもどる</h2>${row(from, lp.km, lp.fare, '一周のきっぷを買う', cond.ic ? 'ICカードでは一周できません(紙のきっぷだけ)' : '')}` : ''}${fg.map((g, i) => `<h2 class="sh2" style="margin-top:${i || lp ? 22 : 0}px;padding-bottom:8px">${i === 0 && g.f === E.data.fares[cond.ic ? 'ic' : 'paper'][0][1] ? '初乗りで行ける駅' : g.f + '円で行ける駅'}<small style="font-weight:400;margin-left:8px">${g.l.length}駅</small></h2>${g.l.map((d) => row(d.n, d.km, d.fare)).join('')}`).join('')}${a.length + b.length || lp ? '' : `<p class="empty">${q ? 'その名前の駅は見つかりませんでした。' : 'この駅からは、運賃を出せる到着駅がありません。'}</p>`}</section>
+<p class="note" style="padding:16px 24px 24px">きっぷは、出発駅から到着駅までのいちばん安い道のりの分だけ買います(2026年3月改定後の運賃。地方交通線をまたぐときは目安)。</p></div></div>`; };
+
+// 自分でルートを作る: 分岐駅を1つずつえらんでつなぐ。行けない区間は理由つきで押せない。運賃のわかる駅に来たら「ここで降りる」
+function mkState() { if (!ui.mk || ui.mk.from !== cond.from) ui.mk = { from: cond.from, pcs: [] }; return ui.mk; }
+function mkMap(st) {
+  const r = st.route, from = ui.mk.from, pts = [E.xy(st.at), E.xy(from)].concat(st.cands.map((c) => E.xy(c.to))).concat(r ? r.hopSt.map((n) => E.xy(n)) : []);
+  let x0 = Math.min.apply(null, pts.map((p) => p[0])), x1 = Math.max.apply(null, pts.map((p) => p[0])), y0 = Math.min.apply(null, pts.map((p) => p[1])), y1 = Math.max.apply(null, pts.map((p) => p[1]));
+  const W = Math.max((x1 - x0) * 1.35, (y1 - y0) * 1.25 * 342 / 300, 36), H = W * 300 / 342, k = W / 342, f = (v) => v.toFixed(2); x0 = (x0 + x1) / 2 - W / 2; y0 = (y0 + y1) / 2 - H / 2;
+  const at = E.xy(st.at), o = E.xy(from);
+  const cs = st.cands.map((c, i) => { const p = E.xy(c.to); return `<g class="${c.ok ? 'c' : 'x'}"${c.ok ? ` data-mk="${i}"` : ''}><circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(13 * k)}" fill="transparent"/><circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(5 * k)}" style="fill:var(--sf);stroke:${c.ok ? 'var(--ok)' : 'var(--sub)'}" stroke-width="${f(2.5 * k)}"/><text x="${f(p[0] + 8 * k)}" y="${f(p[1] + 4 * k)}" stroke-width="${f(3 * k)}">${esc(c.to)}</text></g>`; }).join('');
+  return `<svg class="mk-map" role="img" aria-label="路線図。いまは${esc(st.at)}。緑の丸を押すとその駅までつなぐ" viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(H)}" fill="none" stroke-linecap="round" stroke-linejoin="round" style="font-size:${f(12 * k)}px">
+<path d="${NET}" stroke-width="${f(1.4 * k)}" style="stroke:var(--bd)"/>${st.cands.filter((c) => c.ok).map((c) => `<path d="${E.pcPath(c.pc)}" stroke-width="${f(3 * k)}" stroke-dasharray="${f(4 * k)} ${f(4 * k)}" style="stroke:var(--ok)"/>`).join('')}
+${r ? r.legs.map((l) => `<path d="${l[4]}" stroke="${l[3]}" stroke-width="${f(4.5 * k)}"/>`).join('') : ''}<circle cx="${f(o[0])}" cy="${f(o[1])}" r="${f(5 * k)}" style="fill:var(--tx)"/>${cs}
+<circle cx="${f(at[0])}" cy="${f(at[1])}" r="${f(7 * k)}" style="fill:var(--ok);stroke:var(--sf)" stroke-width="${f(2 * k)}"/><text x="${f(at[0] + 10 * k)}" y="${f(at[1] - 8 * k)}" stroke-width="${f(3 * k)}" style="font-weight:900">${esc(st.at)}</text></svg>`;
+}
+V.make = () => { const m = mkState(), st = E.steps(m.from, m.pcs, cond.ic);
+  if (!st) { m.pcs = []; return V.make(); }
+  const r = st.route, km = r ? r.km : 0;
+  const list = st.cands.map((c, i) => `<button type="button"${c.ok ? ` data-mk="${i}"` : ' disabled'}><span><strong>${esc(c.to)}へ</strong><small>${esc(c.line)}（${esc(c.lines.join('・'))}）${c.ok ? '' : '<br>' + esc(c.why)}</small></span><span class="r">${c.km}km</span></button>`).join('') || '<p class="empty">この先に行ける区間はありません。1つ戻してください。</p>';
+  const ends = st.ends.map((e, i) => `<button type="button" class="end" data-mkend="${i}"><span><strong>${esc(e.n)}で降りる</strong><small>${esc(m.from)}→${esc(e.n)}のきっぷ・ここまで${e.km}km</small></span><span class="r">${e.fare}円</span></button>`).join('');
+  return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ さがす</a><a href="#/from" class="hl">出発駅を変える</a></header>
+<section style="padding:4px 24px 0;display:flex;flex-direction:column;gap:6px"><h1 class="pg-h1">ルートを自分で作る</h1><p class="note">${esc(m.from)}から、緑の丸（行ける分岐駅）を押してつないでいきます。同じ駅を2回通る区間や、乗り継げない区間は選べません。</p>
+<p style="font-size:15px;font-weight:700">いま <b style="font-size:20px">${esc(st.at)}</b>　ここまで <b style="font-size:20px">${km}</b>km${r ? '・乗換' + (r.legs.length - 1) + '回・' + durTxt(rideMin(r)) : ''}</p></section>
+<section aria-label="路線図" style="margin:10px 24px 0">${mkMap(st)}</section>
+<div class="mk-bar" style="margin:10px 24px 0"><button type="button" data-act="mkUndo"${m.pcs.length ? '' : ' disabled'}>1つ戻す</button><button type="button" data-act="mkReset"${m.pcs.length ? '' : ' disabled'}>最初から</button></div>
+${ends ? `<section aria-label="降りる駅" style="margin:18px 24px 0"><h2 class="sh2" style="padding-bottom:4px">ここで終われます</h2><div class="mk-l">${ends}</div></section>` : ''}
+<section aria-label="次の駅" class="grow" style="margin:18px 24px 24px"><h2 class="sh2" style="padding-bottom:4px">次に行く分岐駅</h2><div class="mk-l">${list}</div>
+<p class="note" style="margin-top:12px">「ここで終われます」は、ここまで来た道のりがきっぷの道のりより長くなる駅です。</p></section></div></div>`; };
+
+// 出発駅をえらぶ
+V.from = () => { const q = ui.q.trim(), hit = qHit(q);
+  const row = (n, sub) => `<button type="button" class="st" data-from="${esc(n)}"${n === cond.from ? ' aria-current="true"' : ''}><span><strong>${esc(n)}</strong>${n === cond.from ? '<small>いまの出発駅</small>' : sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+  const loopTxt = (n) => E.isLoopStation(n) ? '一周のきっぷも買える' : '';
+  const found = q ? E.stations.filter((x) => hit(x.n, x.y)).sort((x, y) => x.n.length - y.n.length).slice(0, 40) : [];
+  const body = q ? (found.length ? found.map((x) => row(x.n, loopTxt(x.n))).join('') : '<p class="empty">その名前の駅は見つかりませんでした。行き止まりの路線の駅は、まだ入っていません。</p>')
+    : `<button type="button" class="st" data-act="near"><span><strong>現在地の近くの駅</strong><small>位置情報を使います</small></span><span class="d">›</span></button>${ui.near ? ui.near.map((x) => row(x.n, '約' + x.km + 'km')).join('') : ''}<h2 class="sh2" style="margin-top:22px;padding-bottom:8px">主な駅</h2>${MAJOR.map((n) => row(n, loopTxt(n))).join('')}`;
+  return `<div class="scr"><div class="col"><header class="hd"><a href="#/station" class="back">‹ もどる</a></header>
+<section style="padding:4px 24px 0;display:flex;flex-direction:column;gap:12px"><h1 class="pg-h1">どの駅から<br>出発する？</h1>${qBox('駅名・よみがなでさがす')}</section>
+<section aria-label="駅" class="grow" style="margin:22px 24px 24px;display:flex;flex-direction:column">${body}</section></div></div>`; };
+
+// 乗りつぶし: 「このルートに乗った」を押したルートの区間を、路線図に濃く出す
+const noriHtml = () => { const c = E.coverage(ridden), pct = c.all ? Math.round(c.km / c.all * 1000) / 10 : 0, on = c.lines.filter((l) => l.km > 0);
+  return `<h2 class="pg-h1" style="margin-top:32px;padding-bottom:12px;border-bottom:2px solid var(--tx);line-height:1.5">乗りつぶし</h2>
+<p style="margin:12px 0 0;font-size:15px;font-weight:700">乗った区間 <b style="font-size:22px">${c.km}</b>km / ${c.all}km（${pct}%）</p>
+<svg class="nori" role="img" aria-label="乗りつぶし地図。乗った区間を太い線で表示" viewBox="0 0 342 300" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-top:10px;width:100%;height:auto"><path d="${NET}" stroke-width="1.4" style="stroke:var(--bd)"/>${c.d ? `<path d="${c.d}" stroke-width="3.6" style="stroke:var(--tx)"/>` : ''}</svg>
+${on.length ? `<ul class="nori-l">${on.map((l) => `<li><span>${esc(l.line)}</span><span class="bar"><i style="width:${Math.min(100, l.km / l.all * 100).toFixed(1)}%"></i></span><span class="d">${l.km}/${l.all}km</span></li>`).join('')}</ul>` : `<p class="empty">まだ乗った区間がありません。ルートの画面で「このルートに乗った」を押すと、ここに線が引かれます。</p>`}
+<p class="note" style="margin-top:12px">記録はこの端末の中だけにあります。</p>`; };
+V.saved = () => { const t = ymd(today());
+  const items = saved.map((s) => { const r = routeById(s.id); if (!r) return ''; const d = s.date ? new Date(s.date + 'T00:00:00') : null;
+    return cardHtml(r, d ? dateTxt(d) + (s.date >= t ? 'に乗る' : 'に乗った') : 'まだ日付なし', `${r.from} → ${toTxt(r.from, r.to)}・${rtk(r).fare}円・${halfTxt(baseMin(r, cond))}`, false, ' t'); }).join('');
+  return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ さがす</a></header>
+<section class="grow" style="margin:4px 24px 0;display:flex;flex-direction:column"><h1 class="pg-h1" style="padding-bottom:12px;border-bottom:2px solid var(--tx);line-height:1.5">保存したルート</h1>${items || '<p class="empty">まだ保存したルートはありません。ルートの画面のしおりのボタンで保存できます。</p>'}
+<p class="note" style="margin-top:16px">保存したルートは、電波のない区間でも開けます。</p>${noriHtml()}</section><div class="foot"><a href="#/" class="btn2">新しくさがす</a></div></div></div>`; };
+
+V.detail = () => { const sw = (k, label) => `<button type="button" class="sw" role="switch" data-sw="${k}" aria-checked="${!!cond[k]}" aria-label="${label}"><span></span></button>`;
+  const stp = (k, label, unit) => `<span class="stp"><button type="button" data-stp="${k}" data-d="-1" aria-label="${label}を減らす">−</button><span><b>${cond[k]}</b><i>${unit}</i></span><button type="button" data-stp="${k}" data-d="1" aria-label="${label}を増やす">＋</button></span>`;
+  const lineColor = (n) => { const o = E.lineOpts.find((x) => x.n === n); return o ? o.c : 'var(--sub)'; };
+  const pills = (k, add, line) => `<div class="pills">${cond[k].map((n) => `<button type="button" class="pl" data-rm="${k}" data-v="${esc(n)}" aria-label="${esc(n)}を外す">${line ? `<i style="background:${lineColor(n)}"></i>` : ''}${esc(n)}　×</button>`).join('')}<button type="button" class="pl add" data-add="${k}">＋ ${add}を追加</button></div>`;
+  return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ 条件</a><button type="button" class="hl" data-act="reset" style="font-size:14px">リセット</button></header>
+<section class="grow" style="margin:4px 24px 0;display:flex;flex-direction:column"><h1 class="pg-h1" style="margin:0 0 18px;line-height:1.5">詳細条件</h1>
+<h2 class="h2r" style="margin-top:0">きっぷ</h2><div role="group" aria-label="きっぷの種類" class="seg big" style="margin-top:10px"><button type="button" data-ic="0" aria-pressed="${!cond.ic}">紙のきっぷ</button><button type="button" data-ic="1" aria-pressed="${!!cond.ic}">ICカード</button></div>${cond.ic ? '<p class="note" style="margin-top:8px;font-weight:700;color:var(--wn)">長時間乗ると、出るときに改札で止められることがあります。</p>' : ''}
+<h2 class="h2r">長さ</h2><div role="group" aria-label="乗る距離" class="seg big" style="margin-top:10px">${LENS.map((l, i) => `<button type="button" data-len="${i}" aria-pressed="${cond.len === i}">${l}</button>`).join('')}</div>
+<h2 class="h2r">乗換</h2>
+<div class="opt"><span><span>乗換の回数</span></span>${stp('xfer', '乗換の回数', '回まで')}</div>
+<div class="opt"><span><span>乗換1回の見込み</span><small>所要時間の目安に足します</small></span>${stp('xmin', '乗換1回の見込み', '分')}</div>
+<div class="opt last"><span><span>食事の休憩を1回入れる</span><small>30分。大きい駅の乗換にあてます</small></span>${sw('meal', '食事の休憩を1回入れる')}</div>
+<h2 class="h2r">列車</h2>
+<div class="opt" style="min-height:56px"><span><span>特急・グリーン車を使う</span><small>別料金がかかります</small></span>${sw('exp', '特急・グリーン車を使う')}</div>
+<div class="opt" style="min-height:56px"><span><span>速い列車を優先する</span><small>乗換がふえても速い列車に乗りかえる(例：川崎で東海道線に)</small></span>${sw('fast', '速い列車を優先する')}</div>
+<div class="opt last"><span><span>本数の少ない路線も使う</span><small>1時間に1本以下の区間</small></span>${sw('rare', '本数の少ない路線も使う')}</div>
+<h2 class="h2r">路線・駅</h2>
+<span class="lab" style="margin-top:14px">かならず乗る路線</span>${pills('mustLine', '路線', true)}
+<span class="lab" style="margin-top:14px">乗らない路線</span>${pills('noLine', '路線', true)}
+<span class="lab" style="margin-top:14px">かならず通る駅</span>${pills('mustSt', '駅')}
+<span class="lab" style="margin-top:14px">通らない駅</span>${pills('noSt', '駅')}
+<h2 class="h2r">前に乗ったルート</h2><div role="group" aria-label="前に乗ったルート" class="seg big" style="margin-top:10px;font-size:12px;white-space:nowrap">${PREVS.map((l, i) => `<button type="button" data-prev="${i}" aria-pressed="${cond.prev === i}">${l}</button>`).join('')}</div>
+<h2 class="h2r">結果の件数</h2>
+<div class="opt last"><span><span>出すルートの数</span><small>多いほど、似たルートも出ます（少し時間がかかります）</small></span>${stp('keep', '出すルートの数', '件まで')}</div>
+<h2 class="h2r">グレーなルート</h2>
+<div class="opt last" style="padding:8px 0"><span><span>グレーなルートも全部出す</span><small class="w">「6の字」など、係員の判断が分かれる経路です。不正乗車とみなされるおそれがあります。</small></span>${sw('gray', 'グレーなルートも全部出す')}</div>
+<p class="note">出したルートには「グレー」の印が付きます。</p>
+<h2 class="h2r">末期モード</h2>
+<div class="opt last" style="padding:8px 0"><span><span>線路がかぶらなければよい</span><small class="w">列車が停まらずに通りすぎる駅は数えない(停まる駅は1回だけ)。同じ線路は2回通らない。東海道線で品川→横須賀線で横浜、湘南新宿ラインの細かいルートなどが出ます。正規の大回りのきまりからは外れます。</small></span>${sw('mk', '末期モード')}</div></section><div class="foot" style="padding-top:20px">${cta()}</div></div></div>`; };
+
+// 乗車中: いまどこにいるか(km)を見積もる。位置情報が取れれば乗換駅どうしを結ぶ線に当てはめ、取れなければ乗りはじめてからの時間で見積もる。
+function ridePos(r) {
+  const total = r.stops[r.stops.length - 1][1];
+  if (ui.pos) { let best = null;
+    r.legs.forEach((l, i) => { const a = E.ll(r.stops[i][0]), b = E.ll(r.stops[i + 1][0]), k = Math.cos(a[0] * Math.PI / 180) * 111.3;
+      const bx = (b[1] - a[1]) * k, by = (b[0] - a[0]) * 111.3, px = (ui.pos[1] - a[1]) * k, py = (ui.pos[0] - a[0]) * 111.3;
+      const t = Math.max(0, Math.min(1, (px * bx + py * by) / (bx * bx + by * by))), d = Math.hypot(px - t * bx, py - t * by);
+      if (!best || d < best.d) best = { d, km: r.stops[i][1] + t * (r.stops[i + 1][1] - r.stops[i][1]) }; });
+    if (best && best.d < 25) return { km: best.km, gps: true }; }
+  let m = Math.max(0, (Date.now() - ride.at) / 60000), km = total;
+  for (let i = 0; i < r.legs.length; i++) { const d = r.legs[i][2];
+    if (m <= d) { km = r.stops[i][1] + m / d * (r.stops[i + 1][1] - r.stops[i][1]); break; }
+    m -= d; if (m <= cond.xmin) { km = r.stops[i + 1][1]; break; } m -= cond.xmin; }
+  return { km: Math.min(km, total), gps: false };
+}
+V.ride = () => { const r = ride && routeById(ride.id);
+  if (!r) return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ さがす</a></header><p class="empty" style="margin:0 24px">まだ出発していません。ルートをえらんで「このルートで出発する」を押してください。</p></div></div>`;
+  const total = r.stops[r.stops.length - 1][1], p = ridePos(r), pos = p.km, done = pos >= total - .05;
+  let i = r.legs.findIndex((l, k) => pos < r.stops[k + 1][1]); if (i < 0) i = r.legs.length - 1;
+  const leg = r.legs[i], nxSt = r.stops[i + 1], rem = Math.max(0, nxSt[1] - pos), legKm = nxSt[1] - r.stops[i][1], lastLeg = i === r.legs.length - 1, nl = r.legs[i + 1];
+  const after = r.stops.slice(i + 2, i + 5).map((s, k) => { const j = i + 2 + k, to = r.legs[j]; return `<div><strong>${esc(s[0])}</strong><span class="g">${to ? esc(to[0]) + 'へ' : 'ここで改札を出る'}</span><span>あと <b>${Math.round(s[1] - pos)}</b> km</span></div>`; }).join('');
+  return `<div class="scr"><div class="col"><header class="hd"><a href="#/route/${esc(r.id)}" class="back">‹ 旅程</a><span class="pill">改札は出ない</span></header>
+<section aria-label="いまの列車" class="now"><span class="bar" style="background:${leg[3]}"></span><span><small>${done ? '乗りおわった列車' : 'いま乗っている列車'}</small><strong>${esc(leg[0])}　${esc(leg[1])}</strong></span></section>
+<section aria-label="次の乗換" class="next"><span>${lastLeg ? '到着駅' : '次の乗換'}　<strong>${esc(nxSt[0])}</strong>　まで</span><div><span class="ato">あと</span><span class="big">${Math.round(rem)}</span><span class="u">km</span><span class="pace"><small>${p.gps ? 'このペースなら' : '時間からの見積もり'}</small><br><b>${done ? '到着' : durTxt(Math.max(1, Math.round(rem / legKm * leg[2])))}</b></span></div></section>
+<section aria-label="乗換先" class="nx"><div><span class="bar" style="background:${nl ? nl[3] : 'var(--tx)'}"></span><span><small>降りたら</small><strong>${nl ? esc(nl[5] && nl[5].disp || nl[0]) + '　' + esc(nl[1]) : '改札を出る'}</strong></span><span class="r">${nl ? '発車時刻は<br>駅の発車標で' : 'ここではじめて<br>改札を出ます'}</span></div>${nl && nl[2] >= 60 ? `<p>この先は約${Math.round(r.stops[i + 2][1] - nxSt[1])}km。${nl[2] >= 105 ? '2時間近く' : nl[2] >= 80 ? '1時間半ほど' : '1時間ほど'}乗ります。</p>` : ''}</section>
+<section aria-label="進み具合" class="prog"><div class="tr"><div>${r.legs.map((l, k) => `<span style="flex:${r.stops[k + 1][1] - r.stops[k][1]} 1 0;background:${l[3]}${k > i ? ';opacity:.3' : ''}"></span>`).join('')}</div><b style="left:${Math.max(3, Math.min(97, pos / total * 100))}%"></b></div>
+<div class="lg"><span><b>${Math.round(pos)}</b> km 走った</span><span>残り <b>${Math.round(total - pos)}</b> km</span></div></section>
+<section aria-label="このあと" class="after">${after ? `<h2>このあとの乗換</h2>${after}` : ''}</section>
+<div class="two"><button type="button" data-act="replan">ここから組み直す</button><a href="#/show">係員に見せる</a></div></div></div>`; };
+
+// 係員に見せる確認の項目。グレー(6の字)や、末期モードのふつうでないルートは、そこだけ注意にする(okLine と同じ判定)
+const chkItems = (r) => [['すべて東京近郊区間内', true],
+  r.gray ? [`到着駅の${r.to}を、途中で1回通っている（6の字）`, false] : mkOdd(r) ? ['同じ駅を、停まらずに2回通る区間がある', false] : ['同じ駅を2度通っていない', true],
+  ['途中で改札を出ていない', true]];
+V.show = () => { const r = (ride && routeById(ride.id)) || searchRoutes(cond)[0], at = ride ? new Date(ride.at) : null, d = at || today();
+  if (!r) return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ さがす</a></header><p class="empty" style="margin:0 24px">見せるルートがありません。先にルートをえらんでください。</p></div></div>`;
+  const notes = r.stops.filter((x) => x[2]).map((x) => x[2]);
+  const rows = []; r.legs.forEach((l, i) => { const prev = rows[rows.length - 1];
+    if (prev && prev.line === l[0]) prev.mid.push(r.stops[i][0]); else rows.push({ st: r.stops[i][0], line: l[0], disp: l[5] && l[5].disp, c: l[3], sl: l[5] && l[5].sl, mid: [] }); });
+  return `<div class="scr"><div class="col show"><header><span>係員の方へ</span><h1>大回り乗車をしています</h1></header>
+<section aria-label="乗車券" class="stk"><span><small>乗車券</small><strong>${esc(r.from)} → ${esc(toTxt(r.from, r.to))}</strong><em>${d.getMonth() + 1}月${d.getDate()}日　${esc(r.from)} ${at ? pad(at.getHours()) + ':' + pad(at.getMinutes()) : esc(cond.start)} 入場</em></span><span class="f"><b>${rtk(r).fare}</b><br><i>円</i></span></section>
+<section aria-label="経路" class="sec"><h2 class="sh2">乗車経路</h2><ol class="via-l">${rows.map((x) => `<li><i style="background:${x.c}"></i>${esc(x.st)}<span>${esc(x.sl || (x.disp || x.line) + (x.mid.length ? `（${x.mid.join('・')} 経由）` : ''))}</span></li>`).join('')}<li><i class="o"></i>${esc(r.to)}<span>ここで出場</span></li></ol>${notes.map((t) => `<p class="note">${esc(t)}</p>`).join('')}</section>
+<section aria-label="確認" class="sec grow"><h2 class="sh2">確認</h2><ul class="chk">${chkItems(r).map((t) => t[1] ? `<li>${CHECK(18)}${t[0]}</li>` : `<li class="ng"><b aria-hidden="true"></b>${esc(t[0])}</li>`).join('')}</ul>${r.gray || mkOdd(r) ? '<p class="note" style="margin-top:6px">ふつうの大回りの決まりから外れるところがあり、認められないことがあります。</p>' : ''}<p class="note" style="margin-top:6px">旅客営業規則 第157条第2項（大都市近郊区間内の選択乗車）</p></section>
+<a href="#/ride" class="btn2" data-act="closeShow">閉じる</a></div></div>`; };
+
+V.guide = () => `<div class="scr"><div class="col guide"><header class="hd"><a href="#/" class="back">‹ さがす</a></header><section class="grow" style="margin:4px 24px 24px;display:flex;flex-direction:column">
+<h1 class="pg-h1" style="line-height:1.5">使い方</h1><p>大回り乗車は、東京近郊区間の中なら、きっぷの区間をどんな経路で乗ってもよいという決まりを使って、いちばん安いきっぷで遠回りを楽しむ乗り方です。</p>
+<h2 class="h2r">守ること</h2><ul><li>すべて東京近郊区間の中を通る</li><li>同じ駅を2度通らない</li><li>途中で改札を出ない</li><li>紙のきっぷで乗る(ICカードは長時間の乗車で改札が閉まることがあります)</li></ul>
+<h2 class="h2r">このアプリでできること</h2><ul><li>使える時間と行きたい方面から、回れるルートをさがす</li><li>ルートを保存して、電波のない区間でも開く</li><li>乗っているあいだ、次の乗換までの距離を見る</li><li>係員の方に、経路と決まりを見せる</li></ul>
+<p class="note" style="margin-top:16px">関東の輪になっている路線と、神奈川の行き止まりの路線(横須賀線 大船〜久里浜、東海道線 茅ケ崎〜熱海、鶴見線 鶴見〜扇町・海芝浦・大川)から探します。ほかの行き止まりの路線はまだです。営業キロ・所要時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p>
+<p class="note" style="margin-top:8px"><a href="kiosk.html" style="text-decoration:underline">券売機モード</a>　v${APP_VERSION}</p></section></div></div>`;
+
+/* ===== 画面の切りかえ ===== */
+const app = document.getElementById('app');
+const mqW = matchMedia('(min-width:760px)'), mq3 = matchMedia('(min-width:1200px)');
+let lastHash = null, rideTimer = null, geoId = null;
+const scrollMem = { cur: 0 }; // いまのスクロール位置と、一覧のスクロール位置
+addEventListener('scroll', () => { scrollMem.cur = scrollY; if (location.hash === '#/search') scrollMem['#/search'] = scrollY; }, { passive: true });
+function render() {
+  const h = location.hash.replace(/^#\/?/, ''), parts = h.split('/'), wide = mqW.matches, w3 = mq3.matches;
+  let rid = parts.slice(1).join('/'); try { rid = decodeURIComponent(rid); } catch (e) {}
+  const name = parts[0] || 'cond', r = name === 'route' ? routeById(rid) : null;
+  // ほかの区間のルート(券売機から来たときや、保存したルート)を開いたら、条件もその区間にそろえる。そろえないと、そこからの操作や検索が前の区間のままになる
+  if (r && (r.from !== cond.from || r.to !== cond.to) && E.has(r.from) && E.has(r.to) && tkOf(r.from, r.to)) setCond({ from: r.from, to: r.to });
+  let html;
+  if (name === 'search' || name === 'route') html = wide ? V.result(r || sorted(searchRoutes(cond))[0] || null, w3) : (r ? V.route(r) : V.search());
+  else if (name === 'cond' || !V[name]) html = V.cond(wide);
+  else html = (wide && name !== 'show' ? pcHeader(name === 'saved' ? 'v' : name === 'guide' ? 'g' : name === 'make' ? 'm' : name === 'ride' ? '' : 's') : '') + V[name]();
+  document.documentElement.className = (wide ? 'wide' : '') + (w3 ? ' w3' : '');
+  const keepQ = (name === 'station' || name === 'from') && document.activeElement && document.activeElement.id === 'q';
+  app.innerHTML = html;
+  if (keepQ) { const q = document.getElementById('q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  if (lastHash !== location.hash) {
+    // 画面が変わったときのスクロール: 広い画面で一覧からルートを選んだときはそのまま。一覧に戻ったときは前の位置。それ以外は先頭へ
+    const isRes = (h) => /^#\/(search|route)(\/|$)/.test(h || '');
+    const y = wide && isRes(lastHash) && isRes(location.hash) ? scrollMem.cur : location.hash === '#/search' && scrollMem['#/search'] != null ? scrollMem['#/search'] : 0;
+    scrollTo(0, y); lastHash = location.hash; closeSheet(); }
+  if (name !== 'station' && name !== 'from') ui.q = '';
+  if (ui.mk) save(LS.mk, ui.mk);
+  // 乗車中の画面だけ、位置情報を見て30秒ごとに描きなおす
+  const onRide = name === 'ride' && ride;
+  if (onRide && !rideTimer) { rideTimer = setInterval(render, 30000);
+    if (navigator.geolocation) geoId = navigator.geolocation.watchPosition((p) => { ui.pos = [p.coords.latitude, p.coords.longitude]; if (location.hash === '#/ride') render(); }, () => { ui.pos = null; }, { enableHighAccuracy: false, maximumAge: 30000 }); }
+  if (!onRide && rideTimer) { clearInterval(rideTimer); rideTimer = null; if (geoId != null) navigator.geolocation.clearWatch(geoId); geoId = null; }
+}
+addEventListener('hashchange', render);
+mqW.addEventListener('change', render); mq3.addEventListener('change', render);
+
+/* ===== 操作 ===== */
+let toastT = null;
+function toast(msg, btn, fn) {
+  const t = document.getElementById('toast'); t.textContent = msg;
+  if (btn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = btn; b.onclick = fn; t.appendChild(b); }
+  t.hidden = false; clearTimeout(toastT); if (!btn) toastT = setTimeout(() => { t.hidden = true; }, 3200);
+}
+function closeSheet() { document.getElementById('sheet').innerHTML = ''; }
+function openSheet(title, opts, pick) {
+  const s = document.getElementById('sheet');
+  s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div><h2>${esc(title)}</h2>${opts.map((o, i) => `<button type="button" data-i="${i}">${o.c ? `<i style="background:${o.c}"></i>` : ''}${esc(o.n)}</button>`).join('') || '<p class="empty">追加できるものはありません。</p>'}<button type="button" class="x">やめる</button></div></div>`;
+  s.firstChild.onclick = (e) => { const b = e.target.closest('button'); if (e.target === s.firstChild || (b && b.classList.contains('x'))) return closeSheet(); if (b) { closeSheet(); pick(opts[+b.dataset.i]); } };
+}
+// いま表示しているルート(ルートの画面、またはPCの結果画面の中央)
+const curRoute = () => { const h = location.hash.replace(/^#\/?/, ''), parts = h.split('/'); let id = parts.slice(1).join('/'); try { id = decodeURIComponent(id); } catch (e) {}
+  return parts[0] === 'route' ? routeById(id) : sorted(searchRoutes(cond))[0] || null; };
+const toggleIn = (arr, v) => arr.includes(v) ? arr.filter((x) => x !== v) : arr.concat(v);
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('button,a,[data-mk]'); if (!b) return; const d = b.dataset;
+  if (d.time) { const inp = b.querySelector('input'); try { inp.showPicker(); } catch (er) { inp.focus(); } return; }
+  if (d.tap) { ui.tap = d.tap; return render(); }
+  if (d.region) { const g = d.region, other = ui.tap === 'want' ? 'avoid' : 'want';
+    setCond({ [ui.tap]: toggleIn(cond[ui.tap], g), [other]: cond[other].filter((x) => x !== g) }); return render(); }
+  if (d.sg) { setCond(suggestions(cond)[+d.sg].o); if (location.hash.startsWith('#/route')) location.hash = '#/search'; else render(); return; }
+  if (d.st) { setCond({ to: d.st }); ui.q = ''; location.hash = '#/'; return; }
+  if (d.from) { if (d.from !== cond.from) { cond.to = ''; setCond({ from: d.from }); } ui.q = ''; location.hash = '#/station'; return; }
+  if (d.len) { setCond({ len: +d.len }); return render(); }
+  if (d.ic) { setCond({ ic: d.ic === '1' }); return render(); } // 一周をえらんでいてICにしたら、fixCond がいちばん近い駅に直す
+  if (d.prev) { setCond({ prev: +d.prev }); return render(); }
+  if (d.stp) { const lim = d.stp === 'xfer' ? [0, 20, 1] : d.stp === 'keep' ? [8, 64, 8] : [0, 60, 5]; setCond({ [d.stp]: Math.max(lim[0], Math.min(lim[1], cond[d.stp] + +d.d * lim[2])) }); return render(); }
+  if (d.sw) { setCond({ [d.sw]: !cond[d.sw] }); if (d.sw === 'exp' && cond.exp) toast('ルートの画面に、グリーン車と特急の区間・料金の目安を出します(所要時間は普通列車の目安のまま)'); if (d.sw === 'gray' && cond.gray) toast('グレーなルート(6の字)も出します。係員の判断で認められないおそれがあります'); return render(); }
+  if (d.rm) { setCond({ [d.rm]: cond[d.rm].filter((x) => x !== d.v) }); return render(); }
+  if (d.add) { const k = d.add, line = k === 'mustLine' || k === 'noLine', seen = new Set(), opts = [];
+    (line ? E.lineOpts : E.nodes.map((n) => ({ n }))).forEach((o) => { if (!seen.has(o.n) && !cond[k].includes(o.n) && o.n !== cond.from && o.n !== cond.to) { seen.add(o.n); opts.push(o); } });
+    return openSheet(k === 'mustLine' ? 'かならず乗る路線' : k === 'noLine' ? '乗らない路線' : k === 'mustSt' ? 'かならず通る駅' : '通らない駅', opts, (o) => { const other = { mustSt: 'noSt', noSt: 'mustSt', mustLine: 'noLine', noLine: 'mustLine' }[k];
+      setCond({ [k]: cond[k].concat(o.n), [other]: cond[other].filter((x) => x !== o.n) }); render(); }); }
+  const mkEl = e.target.closest('[data-mk],[data-mkend]');
+  if (mkEl && mkEl.dataset.mk != null) { const m = mkState(), st = E.steps(m.from, m.pcs, cond.ic), c = st && st.cands[+mkEl.dataset.mk]; if (c && c.ok) { m.pcs.push(c.pc); render(); } return; }
+  if (mkEl && mkEl.dataset.mkend != null) { const m = mkState(), st = E.steps(m.from, m.pcs, cond.ic), en = st && st.ends[+mkEl.dataset.mkend]; if (!en) return;
+    const r = E.buildRoute(m.from, en.n, en.pcs); if (!r) return toast('このルートは組み立てられませんでした'); rCache.set((cond.fast ? 'f:' : '') + r.id, r); location.hash = '#/route/' + encodeURIComponent(r.id); return; }
+  if (d.thru) { const r = curRoute(); if (!r) return; return adjust(r, { noThru: true }, '上野東京ラインの直通をやめて、乗りかえる形にしました（この1回だけ）', false, true); }
+  if (d.adj || d.unadj) { const r = curRoute(); if (!r) return; const k = d.adj || d.unadj, v = d.v;
+    const once = onceOf(r); // この1回だけ乗らないことにした路線(いま開いているルートのぶん)
+    if (d.unadj && d.once) { const rest = once.filter((x) => x !== v); return adjust(r, { noLine: cond.noLine.concat(rest) }, v + 'に乗らない調整を外しました', false, true); }
+    if (d.unadj) return adjust(r, { [k]: cond[k].filter((x) => x !== v) }, v + 'の調整を外しました');
+    const other = { mustSt: 'noSt', noSt: 'mustSt', noLine: 'mustLine' }[k];
+    if (k === 'noLine' && once.includes(v)) return adjust(r, { noLine: cond.noLine.concat(once.filter((x) => x !== v)) }, v + 'に乗らない調整を外しました', false, true);
+    return adjust(r, { [k]: cond[k].concat(k === 'noLine' ? once : [], v), [other]: cond[other].filter((x) => x !== v) }, k === 'noLine' ? v + 'に乗らないルートにしました（この1回だけ）' : v + 'を通らないルートにしました', false, k === 'noLine'); }
+  const act = d.act; if (!act) return;
+  if (act === 'exTog') { const o = exSel[d.id] || (exSel[d.id] = {}); if (o[d.k]) delete o[d.k]; else o[d.k] = true; return render(); }
+  if (act === 'adjFast') { const r = curRoute(); setCond({ fast: !cond.fast }); if (r) { const n = routeById(r.id); toast(cond.fast ? '速い列車を優先しました' + (n ? '（乗っている時間' + durTxt(Math.round(E.rideMins(n))) + '・乗換' + xfers(n) + '回）' : '') : '乗換の少ない列車にもどしました'); } return render(); }
+  if (act === 'adjFewer') { const r = curRoute(); if (!r) return; if (cond.fast) { setCond({ fast: false }); render(); return toast('速い列車の優先をやめて、乗換の少ない列車にしました'); }
+    return adjust(r, { xfer: Math.max(0, xfers(r) - 1) }, '乗換を' + Math.max(0, xfers(r) - 1) + '回までにしました', true); }
+  if (act === 'adjLonger' || act === 'adjShorter') { const r = curRoute(); if (!r) return; const up = act === 'adjLonger';
+    const rs = searchRoutes(cond).filter((q) => (up ? q.km > r.km + 0.05 : q.km < r.km - 0.05)).sort((x, y) => (up ? x.km - y.km : y.km - x.km));
+    if (rs.length) { location.hash = '#/route/' + encodeURIComponent(rs[0].id); return toast((up ? '少し長い' : '少し短い') + 'ルートにしました（' + rs[0].km + 'km）'); }
+    const nl = up ? cond.len + 1 : cond.len - 1; if (nl < 0 || nl > 2) return toast(up ? 'これより長いルートは見つかりませんでした' : 'これより短いルートは見つかりませんでした');
+    return adjust(r, { len: nl }, '長さを「' + LENS[nl] + '」にしました', true); }
+  if (act === 'mkFrom') { const r = curRoute(); const p = r && E.piecesOf(r.id); if (!p) return; const again = ui.mk && ui.mk.base === r.id && ui.mk.from === p.from;
+    if (!again) ui.mk = { from: p.from, pcs: p.pcs.slice(0, -1).map((x) => x.slice()), base: r.id }; if (cond.from !== p.from) setCond({ from: p.from });
+    location.hash = '#/make'; return toast(again ? '前の続きから。「最初から」で白紙にできます' : '最後の区間の手前から。「1つ戻す」で戻って、別の線につなぎ直せます'); }
+  if (act === 'mkUndo') { mkState().pcs.pop(); return render(); }
+  if (act === 'mkReset') { const m = mkState(); m.pcs = []; delete m.base; return render(); }
+  if (act === 'adjMust') { const r = routeById(d.id); if (!r) return; const yo = {}; E.stations.forEach((x) => { yo[x.n] = x.y; }); const opts = E.nodes.filter((n) => !r.passed.includes(n) && !cond.mustSt.includes(n)).sort((x, y) => (yo[x] < yo[y] ? -1 : 1)).map((n) => ({ n }));
+    return openSheet('寄りたい駅', opts, (o) => adjust(r, { mustSt: cond.mustSt.concat(o.n), noSt: cond.noSt.filter((x) => x !== o.n) }, o.n + 'を通るルートにしました')); }
+  if (act === 'sort') { ui.sort = (ui.sort + 1) % SORTS.length; save('oomawari.sort', ui.sort); return render(); }
+  if (act === 'reset') { const keep = { to: cond.to, start: cond.start, end: cond.end, want: cond.want, avoid: cond.avoid }; setCond(Object.assign({}, DEF, keep)); return render(); }
+  if (act === 'save') { if (isSaved(d.id)) { saved = saved.filter((s) => s.id !== d.id); toast('保存をやめました'); } else { saved.unshift({ id: d.id, at: Date.now(), date: null }); toast('保存しました'); } save(LS.saved, saved); return render(); }
+  if (act === 'moreRes') { setCond({ keep: Math.min(64, cond.keep + 8) }); return render(); }
+  if (act === 'share') { const r = routeById(d.id); if (!r) return;
+    const url = location.href.split('#')[0] + '#/route/' + encodeURIComponent(r.id), text = `${r.from}→${toTxt(r.from, r.to)} ${rtk(r).fare}円で${r.km}km。${r.via}`;
+    const linkOnly = () => { if (navigator.share) navigator.share({ title: '大回りルート', text, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => toast('リンクをコピーしました'), () => toast('コピーできませんでした')); else toast('この端末では共有できません'); };
+    routeImageBlob(r).then((blob) => { if (!blob) return linkOnly();
+      const file = new File([blob], `oomawari-${r.from}-${r.to}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: '大回りルート', text: text + ' ' + url }).catch(() => {});
+      // 画像を共有できない端末(パソコンなど): 画像を保存して、リンクもコピーする
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).catch(() => {}); toast('ルートの画像を保存しました'); }).catch(linkOnly); return; }
+  if (act === 'go') { ride = { id: d.id, at: Date.now() }; save(LS.ride, ride); ui.pos = null;
+    const s = saved.find((x) => x.id === d.id); if (s) { s.date = ymd(today()); save(LS.saved, saved); } return; }
+  if (act === 'rode') { ridden = ridden.includes(d.id) ? ridden.filter((x) => x !== d.id) : ridden.concat(d.id); save(LS.ridden, ridden); toast(ridden.includes(d.id) ? '乗ったルートとして記録しました' : '記録を取り消しました'); return render(); }
+  if (act === 'replan') return toast('ここからの組み直しは、まだ使えません');
+  if (act === 'near') { if (!navigator.geolocation) return toast('この端末では位置情報を使えません');
+    navigator.geolocation.getCurrentPosition((p) => { ui.near = E.nearest(p.coords.latitude, p.coords.longitude, 5); render(); }, () => toast('現在地を取れませんでした'), { maximumAge: 60000, timeout: 10000 }); return; }
+});
+app.addEventListener('change', (e) => { const k = e.target.dataset.tin; if (k && toMin(e.target.value) >= 0) { setCond({ [k]: e.target.value }); render(); } });
+app.addEventListener('input', (e) => { if (e.target.id === 'q') { ui.q = e.target.value; render(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+/* ===== オフライン ===== */
+if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+render();
+</script>
+</body>
+</html>
