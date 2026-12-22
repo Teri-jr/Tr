@@ -1,0 +1,29 @@
+/* ルート探索を画面とは別のところで動かす(探しているあいだも画面が固まらないように)。
+   受け取り: { id, c: 条件, ridden, more: もっと見つかる条件も調べるか }
+   返す    : { id, routes, partial } のあとに、more なら { id, sg: [{ label, o, g }] } */
+'use strict';
+importScripts('data.js' + location.search, 'engine.js' + location.search);
+const E = self.OOMAWARI;
+const pad = (n) => String(n).padStart(2, '0'), toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
+const LENS = ['〜100km', '〜300km', '300km〜', '最長'];
+self.onmessage = (ev) => {
+  const { id, c, ridden, more } = ev.data, res = E.find(c, ridden);
+  self.postMessage({ id, routes: res.routes, partial: !!res.partial });
+  if (!more || res.routes.length >= 8) return;
+  const n0 = res.routes.length, n = (o, b) => E.find(Object.assign({}, c, o), ridden, b).routes.length, sg = [];
+  const put = (label, o, base) => { const g = n(o, c.mk ? 500000 : 1500000) - (base == null ? n0 : base); if (g > 0) sg.push({ label, o, g }); };
+  const e = toMin(c.end); if (e < 24 * 60 - 1) { const t = Math.min(e + 120, 23 * 60 + 59), s = pad(Math.floor(t / 60)) + ':' + pad(t % 60); put(s + 'までにする', { end: s }); }
+  [1, 2, 0].forEach((i) => { if (i !== c.len && c.len !== 3) put('長さを「' + LENS[i] + '」にする', { len: i }); });
+  if (c.xfer < 12) put('乗換を' + (c.xfer + 2) + '回までにする', { xfer: c.xfer + 2 });
+  if (c.want.length + c.avoid.length + c.mustLine.length + c.noLine.length + c.mustSt.length + c.noSt.length) put('「通る・通らない」を全部はずす', { want: [], avoid: [], mustLine: [], noLine: [], mustSt: [], noSt: [] });
+  if (!c.rare) put('本数の少ない路線も使う', { rare: true });
+  if (!n0 && !sg.length) { put('時間を5:00〜23:00にする', { start: '05:00', end: '23:00' }); if (!sg.length && c.len) put('長さを「〜100km」、時間を5:00〜23:00にする', { len: 0, start: '05:00', end: '23:00' }); if (!sg.length) put('全部の条件をはじめに戻す', { start: '07:00', end: '20:00', len: 2, xfer: 8, xmin: 15, want: [], avoid: [], mustLine: [], noLine: [], mustSt: [], noSt: [], rare: true }); }
+  sg.sort((a, b) => b.g - a.g); sg.length = Math.min(sg.length, 3);
+  if (!c.mk && c.from !== c.to) {
+    if (E.ticket(c.to, c.from, c.ic)) put('出発と到着を入れかえる', { from: c.to, to: c.from }, 0);
+    const t0 = E.ticket(c.from, c.to, c.ic); let b = null;
+    if (t0) E.dests(c.from, c.ic).filter((d) => d.fare === t0.fare && d.n !== c.to).slice(0, 3).forEach((d) => { const k = n({ to: d.n }); if (k > 0 && (!b || k > b.g)) b = { label: '到着駅を' + d.n + 'にする（同じ' + d.fare + '円）', o: { to: d.n }, g: k }; });
+    if (b) sg.push(b);
+  }
+  self.postMessage({ id, sg });
+};
