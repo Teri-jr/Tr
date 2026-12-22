@@ -1,7 +1,7 @@
 'use strict';
-/* 大回りジェネレータ 新しい画面の試作。路線データは data.js、探索は engine.js(search-worker.js の中で動かす)、路線図は railmap.js。
-   保存するものは今のアプリ(index.html)と同じ場所・同じ形なので、どちらで開いても条件・保存・記録は共通 */
-const VER = 'n1', E = OOMAWARI, M = RAILMAP;
+/* 大回りジェネレータの画面(index.html から読む)。路線データは data.js、探索は engine.js(search-worker.js の中で動かす)、路線図は railmap.js。
+   保存するものは前の画面(classic.html)と同じ場所・同じ形なので、どちらで開いても条件・保存・記録は共通 */
+const VER = APP_VERSION, E = OOMAWARI, M = RAILMAP;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -256,8 +256,8 @@ ${s.ends.length ? `<h2 class="h2">ここで終われる</h2>${s.ends.map((e, i) 
 <div class="ft"><button type="button" class="b2" data-a="mkundo"${m.pcs.length ? '' : ' disabled'}>1つ戻す</button><button type="button" class="b2" data-a="mkclear"${m.pcs.length ? '' : ' disabled'}>最初から</button><a class="go" href="#/" style="background:var(--sf2);color:var(--tx)">やめる</a></div>` }; };
 
 V.more = () => ({ c: 'open pad', h: `<div class="grab"></div><div class="sc"><h1 class="h1">大回りの決まり</h1><p style="margin:8px 0 4px">東京近郊区間の中なら、きっぷの区間をどんな道で乗ってもよい、という決まりを使って遠回りを楽しむ乗り方です。</p>${['すべて東京近郊区間の中を通る', '同じ駅を2回通らない', '途中で改札を出ない', 'その日のうちに乗りおわる'].map((t) => `<p class="rowh" style="justify-content:flex-start;border-bottom:1px solid var(--bd);font-weight:700">${ic('log', 3)}${t}</p>`).join('')}
-<h2 class="h2">ほかの画面</h2><a class="lk" href="kiosk.html"><span>券売機モード<small>券売機の画面で、きっぷを買う流れで探す</small></span>${ic('chev')}</a><a class="lk" href="index.html"><span>今までの画面<small>条件・保存・記録は共通です</small></span>${ic('chev')}</a>
-<h2 class="h2">この路線図とデータ</h2><p class="note">路線図は位置関係だけの図で、距離や向きは正確ではありません。関東の輪になっている路線と、神奈川の行き止まりの路線から探します。距離・時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p><p class="note" style="margin-top:10px">新しい画面の試作 ${VER}</p></div>` });
+<h2 class="h2">ほかの画面</h2><a class="lk" href="kiosk.html"><span>券売機モード<small>券売機の画面で、きっぷを買う流れで探す</small></span>${ic('chev')}</a><a class="lk" href="classic.html"><span>前の画面<small>条件・保存・記録は共通です</small></span>${ic('chev')}</a>
+<h2 class="h2">この路線図とデータ</h2><p class="note">路線図は位置関係だけの図で、距離や向きは正確ではありません。関東の輪になっている路線と、神奈川の行き止まりの路線から探します。距離・時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p><p class="note" style="margin-top:10px">大回りジェネレータ v${VER}</p></div>` });
 
 const FIT = () => (ui.moved ? `<button type="button" data-a="fit" aria-label="全体を表示">${ic('fit')}</button>` : '');
 function render() {
@@ -377,4 +377,12 @@ addEventListener('hashchange', onHash);
   if (l && l.key === k && l.ids && l.ids.length) { const rs = l.ids.map((id) => byId(id)).filter(Boolean); if (rs.length === l.ids.length) { results.set(k, { routes: rs, partial: l.partial, sg: rs.length >= 8 ? [] : null }); ui.rs = sorted(rs); ui.partial = l.partial; ui.cur = ui.rs[0]; } }
   if (!location.hash && ride && !ride.done && Date.now() - ride.at < 20 * 3600e3 && byId(ride.id)) history.replaceState(null, '', '#/ride'); // 乗っている途中なら、その画面から
   render(); map.init(); onHash(); if (!ui.rs.length || !results.get(sKey()) || !results.get(sKey()).sg) search({ keep: ui.cur && ui.cur.id, pin: route0()[0] === 'route' }); }
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ===== 新しい版のお知らせ・オフライン ===== */
+const isNewer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkVersion() {
+  try { const r = await fetch('changelog.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
+    if (j[0] && isNewer(j[0].version, VER)) toast('新しいバージョンがあります', '更新', () => location.reload()); } catch (e) {}
+}
+if (location.protocol.startsWith('http')) { checkVersion(); setInterval(checkVersion, 600000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
