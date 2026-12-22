@@ -355,9 +355,9 @@ ol,ul{list-style:none}
 <div id="app"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" hidden></div>
-<script src="data.js?v=2.1.0"></script>
-<script src="rules.js?v=2.1.0"></script>
-<script src="engine.js?v=2.1.0"></script>
+<script src="data.js?v=2.1.1"></script>
+<script src="rules.js?v=2.1.1"></script>
+<script src="engine.js?v=2.1.1"></script>
 <script>
 'use strict';
 const APP_VERSION = '1.40.0'; // 2.0.0 で index.html と入れ替えた前の画面。もう番号は上げない
@@ -805,7 +805,7 @@ V.ride = () => { const r = ride && routeById(ride.id);
 
 // 係員に見せる確認の項目。グレー(6の字)や、末期モードのふつうでないルートは、そこだけ注意にする(okLine と同じ判定)
 const chkItems = (r) => [['すべて東京近郊区間内', true],
-  r.gray ? [`到着駅の${r.to}を、途中で1回通っている（6の字）`, false] : mkOdd(r) ? ['同じ駅を、停まらずに2回通る区間がある', false] : ['同じ駅を2度通っていない', true],
+  r.gray ? [`到着駅の${r.to}を、途中で1回通っている（6の字）`, false] : mkOdd(r) ? ['同じ駅を、停まらずに2回通る区間がある', false] : ['同じ駅を2度通っていない' + (r.pass ? `（停まらずに通りすぎた${r.to}をのぞく）` : ''), true],
   ['途中で改札を出ていない', true]];
 V.show = () => { const r = (ride && routeById(ride.id)) || searchRoutes(cond)[0], at = ride ? new Date(ride.at) : null, d = at || today();
   if (!r) return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ さがす</a></header><p class="empty" style="margin:0 24px">見せるルートがありません。先にルートをえらんでください。</p></div></div>`;
