@@ -18,7 +18,7 @@ const DEF = { from: '横浜', to: '東神奈川', start: '07:00', end: '20:00', 
 let cond = Object.assign({}, DEF, load('cond', {})); cond.icV = 1;
 let saved = load('saved', []), ridden = load('ridden', []), ride = load('ride', null);
 const mk0 = load('mk', null);
-const ui = { sort: Math.max(0, Math.min(3, +load('sort', 0) | 0)), rs: [], cur: null, busy: false, partial: false, sg: [], row: null, tall: false, q: '', near: null, pos: null, mk: mk0 && typeof mk0.from === 'string' && Array.isArray(mk0.pcs) ? mk0 : null, ex: {} };
+const ui = { sort: Math.max(0, Math.min(3, +load('sort', 0) | 0)), rs: [], cur: null, busy: false, partial: false, sg: [], row: null, tall: false, q: '', near: null, pos: null, tap: 'yes', mk: mk0 && typeof mk0.from === 'string' && Array.isArray(mk0.pcs) ? mk0 : null, ex: {} };
 const tkOf = (a, b, ic) => { const t = E.ticket(a, b, ic == null ? cond.ic : ic); return t && t.fare != null && !(t.loop && (ic == null ? cond.ic : ic)) ? t : null; };
 function setCond(o) { Object.assign(cond, o); if (cond.gray && cond.ic) { if (o.gray) cond.ic = false; else cond.gray = false; } // グレー(6の字)は紙のきっぷだけ
   if (!E.has(cond.from)) cond.from = DEF.from;
@@ -168,23 +168,48 @@ function closePop() { $('pop').hidden = true; }
 
 /* ===== 画面 ===== */
 const mW = matchMedia('(min-width:760px)'), m3 = matchMedia('(min-width:1180px)'), isW = () => mW.matches, isW3 = () => m3.matches;
-const route0 = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); let id = p.slice(1).join('/'); try { id = decodeURIComponent(id); } catch (e) {} return [({ '': 'find', search: 'list', saved: 'log', guide: 'more', detail: 'find', from: 'find', station: 'find' })[p[0]] || p[0], id]; };
-const view = () => { const v = route0()[0]; return ['find', 'route', 'list', 'ride', 'log', 'make', 'more', 'show'].includes(v) ? (v === 'show' ? 'ride' : v) : 'find'; };
+const route0 = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); let id = p.slice(1).join('/'); try { id = decodeURIComponent(id); } catch (e) {} return [({ '': 'home', search: 'list', saved: 'log', guide: 'more', detail: 'home', from: 'home', station: 'home' })[p[0]] || p[0], id]; };
+const view = () => { const v = route0()[0]; return ['home', 'find', 'route', 'list', 'ride', 'log', 'make', 'more', 'show'].includes(v) ? (v === 'show' ? 'ride' : v) : 'home'; };
 const html = new Map();
 function put(el, s) { if (html.get(el) === s) return false; html.set(el, s); const sc = el.querySelector('.sc'), y = sc ? sc.scrollTop : 0; el.innerHTML = s; const n = el.querySelector('.sc'); if (n && el.dataset.v === view()) n.scrollTop = y; return true; }
 
 const signHtml = () => { const t = tkOf(cond.from, cond.to) || { fare: 0 };
   const b = (n, a, l) => `<button type="button" data-a="${a}" aria-label="${l} ${esc(n)}。押すと変える"><b style="font-size:${nmSize(n)}px">${esc(n)}</b><small>${esc(YOMI[n] || '')}</small></button>`;
   return `<div class="sign">${b(cond.from, 'from', '出発駅')}<button type="button" class="sw" data-a="swap" aria-label="出発と到着を入れかえる">${ic('swap')}</button>${b(cond.to, 'to', '到着駅')}<div class="fare">${t.fare}<i>円</i><small>${cond.ic ? 'Suica' : 'きっぷ'}</small></div></div>`; };
-const chipHtml = () => { const more = [cond.gray && 'グレーも出す', cond.mk && '末期モード', cond.fast && '速い列車を優先', cond.exp && '特急・グリーン', !cond.rare && '少ない路線なし', cond.prev && '前のルートを避ける'].filter(Boolean), t = (s) => s.replace(/^0/, '');
+const condMore = () => [cond.gray && 'グレーも出す', cond.mk && '末期モード', cond.fast && '速い列車を優先', cond.exp && '特急・グリーン', !cond.rare && '少ない路線なし', cond.prev && '前のルートを避ける'].filter(Boolean);
+const chipHtml = () => { const more = condMore(), t = (s) => s.replace(/^0/, '');
   const c = (p, s) => `<button type="button" class="chip" data-a="cond" data-p="${p}">${s}</button>`;
-  return `<div class="chips"><button type="button" class="chip m" data-a="cond" data-p="">${ic('cond')}条件</button>${passList().map((p) => `<button type="button" class="chip" data-a="unpass" data-k="${p.k}" data-n="${esc(p.n)}" aria-label="${esc(p.n)}の指定をはずす"><span class="${p.v}">${p.v === 'yes' ? '○' : '×'}</span>${esc(p.n)}${ic('x')}</button>`).join('')}${c('time', t(cond.start) + '〜' + t(cond.end))}${c('len', LENS[cond.len])}${c('xfer', '乗換' + cond.xfer + '回まで')}${more.map((m) => c('train', m)).join('')}</div>`; };
+  return `<div class="chips"><a href="#/" class="chip" aria-label="最初の画面（きっぷ）にもどる">${ic('back')}きっぷ</a><button type="button" class="chip m" data-a="cond" data-p="">${ic('cond')}条件</button>${passList().map((p) => `<button type="button" class="chip" data-a="unpass" data-k="${p.k}" data-n="${esc(p.n)}" aria-label="${esc(p.n)}の指定をはずす"><span class="${p.v}">${p.v === 'yes' ? '○' : '×'}</span>${esc(p.n)}${ic('x')}</button>`).join('')}${c('time', t(cond.start) + '〜' + t(cond.end))}${c('len', LENS[cond.len])}${c('xfer', '乗換' + cond.xfer + '回まで')}${more.map((m) => c('train', m)).join('')}</div>`; };
 const sortSel = () => `<label class="sel">${SORTS[ui.sort]}${ic('down')}<select data-c="sort" aria-label="並べかえ">${SORTS.map((s, i) => `<option value="${i}"${i === ui.sort ? ' selected' : ''}>${s}</option>`).join('')}</select></label>`;
 const emptyTx = () => { const w = E.spanMins && (+cond.end.slice(0, 2) * 60 + +cond.end.slice(3)) - (+cond.start.slice(0, 2) * 60 + +cond.start.slice(3)); return w > 0 ? 'この条件に合うルートはありません' : '出発と帰着の時刻を見直してください'; };
 const sgHtml = () => (ui.rs.length >= cond.keep && cond.keep < 64 && cond.len !== 3 ? `<button type="button" class="sg" data-a="more8">もっと出す<b>＋8件</b></button>` : '') + ui.sg.map((s, i) => `<button type="button" class="sg" data-a="sg" data-v="${i}">${esc(s.label)}<b>${s.o.from || s.o.to ? '' : '＋'}${s.g}件</b></button>`).join('');
 const partial = () => (ui.partial ? '<p class="warn" style="padding:8px 0">探す数の上限に達したので、候補は一部です。条件をしぼると、ほかのルートも出ます。</p>' : '');
 const idx = () => (ui.cur ? ui.rs.findIndex((r) => r.id === ui.cur.id) : -1);
 const goBtn = (r) => `<button type="button" class="b2 sq" data-a="save" data-id="${esc(r.id)}" aria-pressed="${isSv(r.id)}" aria-label="保存">${ic('mark')}</button>`;
+
+/* ===== 最初の画面: きっぷ・時間・方面を決めて、結果へ進む =====
+   時刻と件数は後から書きこむ(時刻を選んでいる途中で入力欄を作りなおさないように) */
+const HREG = [['群馬', 58, 50], ['栃木', 150, 24], ['茨城', 248, 52], ['埼玉', 106, 96], ['成田・銚子', 268, 120], ['房総', 214, 226], ['多摩', 56, 142], ['神奈川', 88, 214]]; // 略図(342×300)の上の場所
+function paperTicket() { const d = today(), a = cond.from, b = cond.to, n = a.length + b.length, big = n <= 6, fs = big ? 30 : Math.max(11, Math.round(198 / n)), t = tkOf(a, b) || { fare: 0 };
+  const st = (s, k, l) => { const e = !big ? .08 : s.length <= 2 ? 1 : .45; return `<button type="button" data-a="${k}" aria-label="${l} ${esc(s)}。押すと変える"><span style="letter-spacing:${e}em;margin-right:-${e}em">${esc(s)}</span></button>`; };
+  return `<section class="tkw" aria-label="きっぷ"><div class="tic"><span class="band"></span><span class="t1">乗車券</span>
+<span class="t2" style="font-size:calc(${fs}*var(--u))">${st(a, 'from', '出発駅')}<svg aria-hidden="true" viewBox="0 0 26 14" fill="currentColor"><path d="M0 5h16V0l10 7-10 7V9H0z"/></svg>${st(b, 'to', '到着駅')}</span>
+<span class="t3">経由：${a === b ? '一周' : '－－－'}</span><span class="t4"><span><b>${d.getMonth() + 1}</b>月<b>${d.getDate()}</b>日当日限り有効</span><span class="yen">￥${t.fare}</span></span><span class="t5">下車前途無効</span>
+<span class="t6"><span>${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}<br><b>00000-00</b></span><span>大回りジェネレータ発行</span></span></div>
+<p class="note">駅名を押すと、出発駅・到着駅を変えられます${t.band ? `<br>営業キロ ${t.km}km（${t.band[0]}〜${t.band[1]}kmの区分）の${cond.ic ? 'IC' : 'きっぷ'}運賃です` : ''}</p></section>`; }
+function regMap() { const o = E.xy(cond.from), p = (x, y) => `left:${x / 3.42}%;top:${y / 3}%`;
+  return `<div class="rgm"><svg aria-hidden="true" viewBox="0 0 342 300">${HREG.map(([n, x, y]) => { const s = stateOf('reg', n); return s === 'yes' ? `<circle cx="${x}" cy="${y}" r="40" class="yes"/>` : ''; }).join('')}<path d="${E.netPath}"/><circle cx="${o[0].toFixed(1)}" cy="${o[1].toFixed(1)}" r="6" class="o"/></svg><b style="${p(Math.max(6, Math.min(270, o[0] + 7)), Math.max(0, o[1] - 24))}">${esc(cond.from)}</b>${HREG.map(([n, x, y]) => { const s = stateOf('reg', n); return `<button type="button" class="${s}" data-a="hreg" data-n="${esc(n)}" aria-pressed="${!!s}" aria-label="${esc(n)}${s ? '（' + (s === 'yes' ? '行きたい' : 'さけたい') + '）' : ''}" style="${p(x, y)}">${s === 'yes' ? '✓ ' : ''}${esc(n)}</button>`; }).join('')}</div>`; }
+function homeHtml() { const rest = [LENS[cond.len], '乗換' + cond.xfer + '回まで'].concat(passList().filter((q) => q.k !== 'reg').map((q) => (q.v === 'yes' ? '○' : '×') + q.n), condMore()).join('・');
+  const lk = (at, t, s) => `<${at} class="lk"><span>${t}<small>${esc(s)}</small></span>${ic('chev')}</${at.split(' ')[0]}>`, tm = (k, l) => `<label class="tmb"><b></b><input type="time" data-c="${k}" aria-label="${l}の時刻"></label>`;
+  return `<div class="sc"><div class="hw"><div class="h1c"><header><h1>大回り</h1><p>きっぷ1枚で、どこまで遠回りする？</p><a href="#/log">保存したルート</a></header>${paperTicket()}
+<section aria-label="使える時間" class="tmr"><h2>使える時間</h2><div>${tm('start', '出発')}<span>から</span>${tm('end', '帰着')}<span>まで</span><small></small></div></section></div>
+<section class="h2c" aria-label="方面"><div class="rowh"><h2>どっち方面へ行く？</h2><div class="seg" role="group" aria-label="押したときの動き">${[['yes', '行きたい'], ['no', 'さけたい']].map((x) => `<button type="button" data-a="htap" data-v="${x[0]}" aria-pressed="${ui.tap === x[0]}">${x[1]}</button>`).join('')}</div></div>${regMap()}<p class="note">えらばなければ、方面はおまかせになります。</p></section>
+<div class="h3c">${lk('button type="button" data-a="cond" data-p=""', '詳細条件', rest)}${lk('a href="#/make"', 'ルートを自分で作る', '路線図をなぞって組み立てる')}${lk('a href="kiosk.html"', '券売機モード', '券売機の画面で、きっぷを買う流れで探す')}</div>
+<div class="h4c"><a class="go" href="#/find"></a></div></div></div>`; }
+function drawHome(on) { const h = $('home'); h.hidden = !on; ['top', 'body', 'fab', 'map', 'detail'].forEach((k) => { $(k).inert = on; }); if (!on) return; h.dataset.v = 'home'; put(h, homeHtml());
+  h.querySelectorAll('.tmb').forEach((l) => { const i = l.querySelector('input'), t = cond[i.dataset.c]; l.querySelector('b').textContent = t; if (i.value !== t && document.activeElement !== i) i.value = t; });
+  const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3), w = m(cond.end) - m(cond.start), n = ui.rs.length; h.querySelector('.tmr small').textContent = w > 0 ? dur(w) : '時刻を見直してください';
+  h.querySelector('.go').innerHTML = ui.busy ? 'さがしています' : n ? `<b>${n}</b>ルートを見る` : '見つかりません。条件の変え方を見る'; }
 
 const V = {};
 // スマホの「さがす」: ルートを1枚ずつ横にめくる。めくると後ろの路線図も変わる
@@ -196,7 +221,7 @@ V.find = () => { const rs = ui.rs, i = idx(), r = ui.cur;
 <div class="ft">${r ? goBtn(r) : ''}<button type="button" class="b2" data-a="open">旅程</button><button type="button" class="go" data-a="go">このルートで行く</button></div>` }; };
 const cntTx = () => { const i = idx(), n = ui.rs.length; return ui.busy ? 'さがしています' : i < 0 ? '選んだルート' : `${i + 1}<span class="n"> / ${n}ルート</span>`; };
 const rowHtml = (r, top) => `<button type="button" class="lr" data-a="pick" data-r="${esc(r.id)}" aria-current="${!!ui.cur && ui.cur.id === r.id}">${thumb(r)}<span><span class="big"><b>${Math.round(r.km)}</b><i>km</i><span class="r"><span>約${half(baseMin(r))}</span><span>乗換${xf(r)}回</span></span></span>${ribbon(r)}${viaRow(r, top)}</span></button>`;
-V.list = () => ({ c: 'open', h: `<div class="grab"></div><div class="ph" style="padding-left:18px"><span>${ui.busy ? 'さがしています' : ui.rs.length + 'ルート'}</span>${sortSel()}${isW() ? '' : `<a href="#/" class="sel" aria-label="一覧を閉じる">${ic('x')}</a>`}</div><div class="sc">${partial()}${ui.rs.length ? ui.rs.map((r) => rowHtml(r)).join('') : ui.busy ? '<div class="sk" style="height:88px;margin:12px 0"></div>'.repeat(3) : `<p class="empty">${emptyTx()}</p>`}${sgHtml()}<p class="note" style="margin-top:14px">距離・時間・本数は手入力の目安です。</p></div>` });
+V.list = () => ({ c: 'open', h: `<div class="grab"></div><div class="ph" style="padding-left:18px"><span>${ui.busy ? 'さがしています' : ui.rs.length + 'ルート'}</span>${sortSel()}${isW() ? '' : `<a href="#/find" class="sel" aria-label="一覧を閉じる">${ic('x')}</a>`}</div><div class="sc">${partial()}${ui.rs.length ? ui.rs.map((r) => rowHtml(r)).join('') : ui.busy ? '<div class="sk" style="height:88px;margin:12px 0"></div>'.repeat(3) : `<p class="empty">${emptyTx()}</p>`}${sgHtml()}<p class="note" style="margin-top:14px">距離・時間・本数は手入力の目安です。</p></div>` });
 
 const ticket = (r) => { const p = E.ticket(r.from, r.to, false), c = r.loop ? null : E.ticket(r.from, r.to, true), u = useIc(r), a = u && c ? c : p, b = u && c ? p : r.gray ? null : c, d = today();
   return `<section class="tkt" aria-label="買うきっぷ"><small>${u ? 'Suicaで入る' : '乗車券を買う'}</small><small style="text-align:right">${b && b.fare != null ? (u ? '紙のきっぷ ' : 'Suica ') + b.fare + '円' : ''}</small><b>${esc(r.from)} → ${esc(toTx(r.from, r.to))}</b><span class="y">${a ? a.fare : 0}円</span><small class="w">${d.getMonth() + 1}月${d.getDate()}日当日限り有効・途中で改札は出られない<br>きっぷに出る経由の目安：${esc(E.keiyu(r).join('・'))}</small></section>`; };
@@ -212,7 +237,7 @@ function itin(r) { const n = r.stops.length - 1; let h = '';
   return `<section class="it" aria-label="旅程">${h}</section>`; }
 V.route = (side) => { const r = ui.cur; if (!r) return { c: 'open', h: `<div class="grab"></div><div class="sc"><p class="empty">${ui.busy ? 'さがしています' : 'ルートを選んでください'}</p></div>` };
   const ov = E.overlap(r, ridden).list, a = baseMin(r), t = rtk(r);
-  return { c: 'open', h: `<button type="button" class="grab" data-a="shut" aria-label="旅程を閉じる"></button><div class="sc">${side ? '' : `<div class="rowh" style="margin:0 -8px"><a href="#/" class="ab" style="background:none;padding:0 8px 0 0">${ic(isW() ? 'back' : 'down')}${isW() ? '一覧' : '路線図'}</a><button type="button" class="ab" style="background:none" data-a="share">${ic('share')}共有</button></div>`}
+  return { c: 'open', h: `<button type="button" class="grab" data-a="shut" aria-label="旅程を閉じる"></button><div class="sc">${side ? '' : `<div class="rowh" style="margin:0 -8px"><a href="#/find" class="ab" style="background:none;padding:0 8px 0 0">${ic(isW() ? 'back' : 'down')}${isW() ? '一覧' : '路線図'}</a><button type="button" class="ab" style="background:none" data-a="share">${ic('share')}共有</button></div>`}
 <div class="rowh"><h1 class="h1">${esc(r.title.replace(/。$/, ''))}</h1>${side ? `<button type="button" class="ab" data-a="share" style="background:none;padding:0">${ic('share')}共有</button>` : ''}</div>${okTxt(r)}<div class="st4"><span>距離<b>${r.km}<i>km</i></b></span><span>時間の目安<b><i>約</i>${half(a).replace(/時間/, '<i>時間</i>')}</b></span><span>乗換<b>${xf(r)}<i>回</i></b></span><span>きっぷの<b>${Math.round(r.km / (t.km || 1))}<i>倍</i></b></span></div>
 ${ticket(r)}${itin(r)}${exHtml(r)}
 <div style="margin-top:20px;border-top:1px solid var(--bd)">${r.mk ? '' : `<button type="button" class="lk" data-a="mkfrom">${ic('pen')}<span>路線図で引きなおす<small>最後の区間から戻して、別の線につなぐ</small></span>${ic('chev')}</button>`}<button type="button" class="lk" data-a="rode" data-id="${esc(r.id)}" aria-pressed="${ridden.includes(r.id)}">${ic('log')}<span>${ridden.includes(r.id) ? '乗った記録あり' : 'このルートに乗った'}<small>${ridden.includes(r.id) ? '押すと取り消す' : '乗りつぶしの地図に線が付きます'}</small></span></button></div>
@@ -267,8 +292,8 @@ V.more = () => ({ c: 'open pad', h: `<div class="grab"></div><div class="sc"><h1
 
 const FIT = () => (ui.moved ? `<button type="button" data-a="fit" aria-label="全体を表示">${ic('fit')}</button>` : '');
 function render() {
-  const [n0, id] = route0(), v = view(), W = isW(), W3 = isW3(), find = v === 'find' || v === 'route' || v === 'list';
-  document.documentElement.className = (W ? 'wide' : '') + (W3 ? ' w3' : '');
+  const [n0, id] = route0(), hm = view() === 'home', v = hm ? 'find' : view(), W = isW(), W3 = isW3(), find = v === 'find' || v === 'route' || v === 'list'; // 最初の画面のときも、下に「さがす」を描いておく(押したらすぐ出る)
+  document.documentElement.className = (W ? 'wide' : '') + (W3 ? ' w3' : '') + (hm ? ' hm' : ''); drawHome(hm);
   if (v === 'make' && (!ui.mk || !E.steps(ui.mk.from, ui.mk.pcs, cond.ic))) ui.mk = { from: cond.from, pcs: [] };
   if (ui.mk) save('mk', ui.mk);
   put($('tabs'), [['#/', 'find', 'さがす'], ['#/ride', 'ride', '乗る'], ['#/log', 'log', 'きろく'], ['#/more', 'more', 'ほか']].map((t) => `<a href="${t[0]}"${(t[1] === v || (t[1] === 'find' && (find || v === 'make'))) ? ' aria-current="page"' : ''}${t[1] === 'ride' && ride ? ' class="on"' : ''}>${ic(t[1])}${t[2]}</a>`).join(''));
@@ -306,7 +331,7 @@ const PART = {
   train: () => `<h3 class="h2">列車</h3>${sw('fast', '速い列車を優先する', '乗換がふえても、速い列車に乗りかえます')}${sw('exp', '特急・グリーン車を使う', '旅程で区間を選ぶと、料金を足します')}${sw('rare', '本数の少ない路線も使う', '1時間に1本以下の区間')}`,
   other: () => `<details style="margin-top:14px"><summary>そのほか<small>${PREVS[cond.prev]}・${cond.keep}件</small></summary><h3 class="h2">前に乗ったルート</h3>${seg(PREVS, cond.prev, 'prev')}${stp('keep', '出すルートの数', '件')}</details><details><summary>決まりの外のルート<small>${[cond.gray && 'グレー', cond.mk && '末期モード'].filter(Boolean).join('・') || '出さない'}</small></summary>${sw('gray', 'グレーなルートも出す', '「6の字」など、係員の判断が分かれる経路です。不正乗車とみなされるおそれがあります。紙のきっぷだけです。', 1)}${sw('mk', '末期モード', '線路がかぶらなければ、停まらずに通りすぎる駅は数えません。正規の大回りの決まりからは外れます。', 1)}</details>` };
 const NAMES = { time: '時間', len: '長さ', xfer: '乗換', train: '列車' };
-function openCond(p) { openModal({ kind: 'cond', title: p ? NAMES[p] || '条件' : '条件', full: !p, body: () => (p ? [p].concat(p === 'train' ? ['other'] : []) : ['time', 'len', 'pass', 'xfer', 'tick', 'train', 'other']).map((k) => PART[k]()).join(''), foot: () => `${p ? '' : '<button type="button" class="b2" data-a="reset">リセット</button>'}<button type="button" class="go" data-a="mx">${ui.busy ? 'さがしています' : ui.rs.length ? ui.rs.length + 'ルートを見る' : 'ルートなし'}</button>` }); }
+function openCond(p) { openModal({ kind: 'cond', title: p ? NAMES[p] || '条件' : '条件', full: !p, body: () => (p ? [p].concat(p === 'train' ? ['other'] : []) : ['time', 'len', 'pass', 'xfer', 'tick', 'train', 'other']).map((k) => PART[k]()).join(''), foot: () => `${p ? '' : '<button type="button" class="b2" data-a="reset">リセット</button>'}<button type="button" class="go" data-a="mx">${view() === 'home' ? '決める' : ui.busy ? 'さがしています' : ui.rs.length ? ui.rs.length + 'ルートを見る' : 'ルートなし'}</button>` }); }
 const kana = (q) => q.trim().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
 const hit = (q) => { const k = kana(q); return (n) => !k || n.includes(q.trim()) || (YOMI[n] || '').startsWith(k); };
 const qBox = (ph) => `<div style="padding:4px 20px 8px"><label class="vh" for="q">${ph}</label><input id="q" class="q" type="search" placeholder="${ph}" autocomplete="off" enterkeyhint="search" value=""></div>`;
@@ -344,6 +369,7 @@ async function shareRoute(r) { const t = `${r.from}→${toTx(r.from, r.to)} ${rt
 let toT = 0; function toast(m, b, f) { const t = $('toast'); t.textContent = m; if (b) { const x = document.createElement('button'); x.type = 'button'; x.textContent = b; x.onclick = () => { t.hidden = true; f(); }; t.appendChild(x); } const bt = $('body').getBoundingClientRect().top; t.style.bottom = isW() || modal ? '' : (view() === 'find' ? innerHeight - bt + 10 : 136) + 'px'; t.hidden = false; clearTimeout(toT); toT = setTimeout(() => { t.hidden = true; }, b ? 7000 : 3200); }
 const near = (o) => { setCond(o); search(); drawModal(); render(); };
 const A = {
+  hreg: (d) => { setPass('reg', d.n, ui.tap, true); render(); }, htap: (d) => { ui.tap = d.v; render(); },
   from: openFrom, to: openTo, add: openAdd, popx: closePop, mx: closeModal, mback: () => openCond(''), fit: () => map.fit(), share: () => ui.cur && shareRoute(ui.cur), row: (d) => { ui.row = ui.row === d.v ? null : d.v; render(); }, tall: () => { ui.tall = !ui.tall; render(); map.fit(); },
   swap() { if (cond.from === cond.to || !tkOf(cond.to, cond.from)) return; near({ from: cond.to, to: cond.from }); },
   cond: (d) => openCond(d.p), pass: (d) => { closePop(); setPass(d.k, d.n, d.v, !!modal); drawModal(); render(); }, unpass: (d) => { setPass(d.k, d.n, '', true); if (d.k !== 'thru' && stateOf(d.k, d.n)) { KEYS[d.k].forEach((c) => { cond[c] = cond[c].filter((x) => x !== d.n); }); near({}); } drawModal(); render(); },
@@ -354,7 +380,7 @@ const A = {
   len: (d) => near({ len: +d.v }), ic: (d) => { const g0 = cond.gray; near({ ic: d.v === '1' }); if (g0 && !cond.gray) toast('Suicaでは6の字に乗れないので、グレーなルートを出すのをやめました'); }, prev: (d) => near({ prev: +d.v }), sw: (d) => { const ic0 = cond.ic; near({ [d.v]: !cond[d.v] }); if (ic0 && !cond.ic) toast('6の字はSuicaでは乗れないので、紙のきっぷに切りかえました'); }, reset: () => near(Object.assign({}, DEF, { from: cond.from, to: cond.to })),
   stp(d) { const l = { xfer: [0, 20, 1], keep: [8, 64, 8], xmin: [0, 60, 5] }[d.v]; near({ [d.v]: Math.max(l[0], Math.min(l[1], cond[d.v] + +d.d * l[2])) }); },
   more8: () => near({ keep: Math.min(64, cond.keep + 8) }), sg: (d) => near(ui.sg[+d.v].o),
-  open: (d) => { const r = d.r && ui.rs.find((x) => x.id === d.r); if (r) select(r); if (ui.cur) location.hash = '#/route/' + encodeURIComponent(ui.cur.id); }, shut: () => { location.hash = '#/'; },
+  open: (d) => { const r = d.r && ui.rs.find((x) => x.id === d.r); if (r) select(r); if (ui.cur) location.hash = '#/route/' + encodeURIComponent(ui.cur.id); }, shut: () => { location.hash = '#/find'; },
   pick(d) { const r = ui.rs.find((x) => x.id === d.r) || byId(d.r); if (!r) return; const f = view(); if (f === 'ride' || f === 'log' || !isW()) { location.hash = '#/route/' + encodeURIComponent(r.id); return; } if (!isW3()) { select(r); location.hash = '#/route/' + encodeURIComponent(r.id); return; } select(r); render(); const s = $('detail').querySelector('.sc'); if (s) s.scrollTop = 0; },
   save(d) { const id = d.id; if (isSv(id)) { saved = saved.filter((s) => s.id !== id); toast('保存をやめました'); } else { saved.unshift({ id, at: Date.now(), date: null }); toast('保存しました。「きろく」から開けます'); } save('saved', saved); render(); },
   go() { const r = ui.cur; if (!r) return; ride = { id: r.id, at: Date.now(), leg: 0, la: Date.now() }; save('ride', ride); const s = saved.find((x) => x.id === r.id); if (s) { s.date = ymd(today()); save('saved', saved); } location.hash = '#/ride'; },
@@ -367,15 +393,17 @@ const A = {
   mkgo(d) { const s = E.steps(ui.mk.from, ui.mk.pcs, cond.ic), c = s.cands[+d.v]; if (c && c.ok) { ui.mk.pcs.push(c.pc); $('body').querySelector('.sc').scrollTop = 0; render(); map.fit(); } }, mkundo() { ui.mk.pcs.pop(); render(); map.fit(); }, mkclear() { ui.mk = { from: ui.mk.from, pcs: [] }; render(); map.fit(); },
   mkend(d) { const s = E.steps(ui.mk.from, ui.mk.pcs, cond.ic), e = s.ends[+d.v], r = e && E.buildRoute(ui.mk.from, e.n, e.pcs, { gray: true, fast: cond.fast }); if (!r) return toast('このルートは組み立てられませんでした'); rCache.set((cond.fast ? 'f:' : '') + r.id, r); location.hash = '#/route/' + encodeURIComponent(r.id); } };
 document.addEventListener('click', (e) => { if (e.target === $('modal')) return closeModal(); const b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](b.dataset); });
+document.addEventListener('click', (e) => { if (e.target.matches('.tmb input') && e.target.showPicker && matchMedia('(pointer:fine)').matches) try { e.target.showPicker(); } catch (x) {} }); // PCでは、時刻の文字のどこを押しても選べるように
 document.addEventListener('change', (e) => { const k = e.target.dataset.c; if (k === 'sort') { ui.sort = +e.target.value; save('sort', ui.sort); ui.rs = sorted(ui.rs); if (ui.rs[0]) select(ui.rs[0]); render(); } else if ((k === 'start' || k === 'end') && /^\d\d:\d\d$/.test(e.target.value)) { setCond({ [k]: e.target.value }); search(); render(); } });
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { ui.q = e.target.value; drawModal(); $('modal').querySelector('.mb').scrollTop = 0; } });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (modal) closeModal(); else if (!$('pop').hidden) closePop(); else if (view() === 'route') location.hash = '#/'; } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !modal && !/INPUT|SELECT/.test(e.target.tagName) && view() !== 'ride' && ui.rs.length) { const r = ui.rs[idx() + (e.key === 'ArrowRight' ? 1 : -1)]; if (r) { select(r); render(); } } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (modal) closeModal(); else if (!$('pop').hidden) closePop(); else if (view() === 'route') location.hash = '#/find'; } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !modal && !/INPUT|SELECT/.test(e.target.tagName) && view() !== 'ride' && view() !== 'home' && ui.rs.length) { const r = ui.rs[idx() + (e.key === 'ArrowRight' ? 1 : -1)]; if (r) { select(r); render(); } } });
 // シートのつまみ: 上に引くと旅程、下に引くと路線図
 { let y0 = null, el = null; const b = $('body'); b.addEventListener('pointerdown', (e) => { const h = e.target.closest('.grab,.ph'); if (h && !isW() && !e.target.closest('select,a')) { y0 = e.clientY; el = h; } }); addEventListener('pointerup', (e) => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; if (Math.abs(d) < 24) return; const v = view(); if (d < 0) { if (v === 'find') A.open({}); else if (!b.classList.contains('open')) A.tall(); } else if (v === 'route' || v === 'list') A.shut(); else if (ui.tall) A.tall(); }); }
 
-function onHash() { const [n, id] = route0(); closePop(); closeModal(); ui.tall = false;
+let lastV = '';
+function onHash() { const [n, id] = route0(), was = lastV; lastV = view(); closePop(); closeModal(); ui.tall = false;
   if (n === 'route') { const r = byId(id); if (r) { if ((r.from !== cond.from || r.to !== cond.to) && tkOf(r.from, r.to, false)) { if (!tkOf(r.from, r.to)) cond.ic = false; setCond({ from: r.from, to: r.to }); ui.cur = null; ui.rs = []; select(r); search({ pin: true, keep: r.id }); } else select(r); } else if (id) return location.replace('#/'); }
-  render(); map.fit(); }
+  render(); if (was === 'home' && lastV === 'find' && ui.cur) map.show(ui.cur); else map.fit(); } // 最初の画面から来たら、路線図に線を引いて見せる
 addEventListener('hashchange', onHash);
 [mW, m3].forEach((m) => m.addEventListener('change', () => { render(); map.fit(true); }));
 
