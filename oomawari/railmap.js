@@ -45,26 +45,13 @@ function create(E) {
   const pos = {}; seg.forEach((g) => g.names.forEach((n) => { if (!pos[n]) pos[n] = P[n] || onSeg(g, g.at[n]); }));
   const xy = (n) => pos[n];
   const join = (a, b) => { const l = a[a.length - 1]; return l && Math.hypot(l[0] - b[0][0], l[1] - b[0][1]) < 1e-6 ? a.concat(b.slice(1)) : a.concat(b); };
-  // ルートの駅の番号 h0〜h1 の道のりを、線の点の並びにする
-  function hops(r, h0, h1) {
-    let out = [];
-    for (let h = h0; h < h1;) { const s = r.hopSeg[h]; let e = h; while (e < h1 && r.hopSeg[e] === s) e++;
-      const g = seg[segNo[s]]; out = join(out, sub(g, g.at[r.hopSt[h]], g.at[r.hopSt[e]])); h = e; }
-    return out;
-  }
-  // 折り返しの特例(日暮里→上野など)で、分岐駅から乗り換える駅まで行って戻る区間の線。営業キロには入らないので hops には出てこない
-  const nextTo = (a, b) => { const g = seg.find((x) => Math.abs(x.names.indexOf(a) - x.names.indexOf(b)) === 1 && x.names.includes(a) && x.names.includes(b)); return g && sub(g, g.at[a], g.at[b]); };
-  function spur(at, to) {
-    if (at === to) return null; const t = (E.data.turns || []).find((x) => x.at === at && x.to === to); if (!t) return null;
-    let out = [], a = at; for (const b of t.via) { const p = nextTo(a, b); if (!p) return null; out = join(out, p); a = b; } return out;
-  }
+  // となりどうしの駅 → 辺。列車ごとの線は、乗ってから降りるまでに通る駅(legs[i][5].st。折り返しの分も入っている)をつないで描く
+  const pair = {}; seg.forEach((g) => g.names.slice(1).forEach((n, i) => { pair[g.names[i] + '|' + n] = pair[n + '|' + g.names[i]] = g; }));
+  const chain = (st) => { let out = []; for (let i = 1; i < st.length; i++) { const g = pair[st[i - 1] + '|' + st[i]]; out = join(out, sub(g, g.at[st[i - 1]], g.at[st[i]])); } return out; };
   const memo = new WeakMap();
-  const legs = (r) => { let v = memo.get(r); if (v) return v;
-    v = r.legs.map((l, i) => { const a = r.stopHop[i], b = r.stopHop[i + 1], s = i ? spur(r.hopSt[a], r.stops[i][0]) : null, e = i < r.legs.length - 1 ? spur(r.hopSt[b], r.stops[i + 1][0]) : null; let pts = hops(r, a, b);
-      if (s) pts = join(s.slice().reverse(), pts); if (e) pts = join(pts, e); return { c: l[3], pts }; });
-    memo.set(r, v); return v; };
-  // 進んだkmのところの場所
-  function atKm(r, km) { let k = 0; for (let h = 0; h < r.hopKm.length; h++) { const d = r.hopKm[h]; if (k + d >= km - 1e-9) { const p = hops(r, h, h + 1), g = polyLen(p); return along(p, g * Math.max(0, Math.min(1, (km - k) / (d || 1)))); } k += d; } return pos[r.hopSt[r.hopSt.length - 1]]; }
+  const legs = (r) => { let v = memo.get(r); if (!v) { v = r.legs.map((l) => ({ c: l[3], pts: chain(l[5].st) })); memo.set(r, v); } return v; };
+  // i本目の列車で、f(0〜1)まで進んだところの場所
+  const atLeg = (r, i, f) => { const p = legs(r)[i].pts; return along(p, polyLen(p) * f); };
   const polyLen = (p) => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
   const along = (p, d) => { for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (d <= l || i === p.length - 1) { const t = l ? Math.min(1, d / l) : 0; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]; } d -= l; } return p[0]; };
   const trim = (p, d) => { const out = [p[0]]; for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (d <= l) { const t = l ? d / l : 0; out.push([p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]); break; } out.push(p[i]); d -= l; } return out; };
@@ -73,7 +60,7 @@ function create(E) {
   const ALL = box(Object.values(P));
 
   /* ===== 描く =====
-     o: { w, h, v:{x,y,k}(画面の点 = (地図 - x)*k), col, font, route, prog(0〜1), done(ここまで乗ったkm), here(いまのkm), ridden(Set 'seg:hop'), cands, trail, mark(駅→印), pick, regions } */
+     o: { w, h, v:{x,y,k}(画面の点 = (地図 - x)*k), col, font, route, prog(0〜1), done(ここまで乗ったkm), here([何本目の列車か, 0〜1]), ridden(Set 'seg:hop'), cands, trail, mark(駅→印), pick, regions } */
   const R = 1.6; // 曲がり角の丸み
   function stroke(g, p, v, w, c, dash) {
     if (p.length < 2) return; const X = (q) => (q[0] - v.x) * v.k, Y = (q) => (q[1] - v.y) * v.k;
@@ -128,7 +115,7 @@ function create(E) {
     // 地方の名前: 駅名やルートの線と重なるときは出さない
     if (o.regions) { g.textAlign = 'center'; g.fillStyle = C.reg; Object.keys(REGION).forEach((n) => { const q = REGION[n], sz = Math.max(11, Math.min(26, 3.3 * v.k)); g.font = `700 ${sz}px ${o.font}`; const w = g.measureText(n).width, bx = X(q) - w / 2, by = Y(q) - sz / 2;
       if (put.some((p) => bx < p[0] + p[2] + 4 && p[0] < bx + w + 4 && by < p[1] + p[3] && p[1] < by + sz) || obs.some((p) => p[0] > bx - 5 && p[0] < bx + w + 5 && p[1] > by - 5 && p[1] < by + sz + 5)) return; g.fillText(n, X(q), Y(q)); }); }
-    if (o.here != null && o.route) { const q = atKm(o.route, o.here), r = rw * .5 + 5; g.beginPath(); g.arc(X(q), Y(q), r + 6, 0, 7); g.fillStyle = C.hereGlow; g.fill(); g.beginPath(); g.arc(X(q), Y(q), r, 0, 7); g.fillStyle = C.here; g.fill(); g.lineWidth = 3; g.strokeStyle = C.case; g.stroke(); }
+    if (o.here != null && o.route) { const q = atLeg(o.route, o.here[0], o.here[1]), r = rw * .5 + 5; g.beginPath(); g.arc(X(q), Y(q), r + 6, 0, 7); g.fillStyle = C.hereGlow; g.fill(); g.beginPath(); g.arc(X(q), Y(q), r, 0, 7); g.fillStyle = C.here; g.fill(); g.lineWidth = 3; g.strokeStyle = C.case; g.stroke(); }
     g.restore();
   }
   // 押したところの駅・線
@@ -144,7 +131,7 @@ function create(E) {
   // 乗った区間(辺の番号*1000+駅の番号)を線にする
   const hopLine = (s, h) => sub(seg[s], seg[s].at[seg[s].names[h]], seg[s].at[seg[s].names[h + 1]]);
   const pcLine = (pc) => { const g = seg[pc[0]]; return sub(g, g.at[g.names[pc[1]]], g.at[g.names[pc[2]]]); };
-  return { P, seg, xy, legs, hops, draw, hit, box, ALL, REGION, netD, landD, pathD, atKm, pcLine, hopLine, polyLen };
+  return { P, seg, xy, legs, draw, hit, box, ALL, REGION, netD, landD, pathD, atLeg, pcLine, hopLine, polyLen };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { create, P, BEND };
 else root.RAILMAP = create(root.OOMAWARI);
