@@ -1,6 +1,6 @@
 // 路線図(railmap.js)に、data.js の分岐駅と辺がぜんぶ載っているかを確かめる。node oomawari/tests/railmap-test.js
 const fs = require('fs'), path = require('path'), vm = require('vm'), dir = path.join(__dirname, '..');
-const box = {}; box.self = box; vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(dir, 'data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(dir, 'engine.js'), 'utf8'), box);
+const box = {}; box.self = box; vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(dir, 'data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(dir, 'rules.js'), 'utf8') + '\n' + fs.readFileSync(path.join(dir, 'engine.js'), 'utf8'), box);
 const E = box.OOMAWARI, R = require('../railmap.js'); let ok = 0; const bad = [], t = (c, m) => { if (c) ok++; else bad.push(m); };
 E.nodes.forEach((n) => t(R.P[n], '分岐駅の置き場所がない: ' + n)); Object.keys(R.P).forEach((n) => t(E.isNode(n), '分岐駅ではない: ' + n));
 const ids = new Set(E.data.segs.map((s) => s.id)); Object.keys(R.BEND).forEach((k) => t(ids.has(k), '知らない辺: ' + k));

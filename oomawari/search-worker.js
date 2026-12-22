@@ -2,7 +2,7 @@
    受け取り: { id, c: 条件, ridden, more: もっと見つかる条件も調べるか }
    返す    : { id, routes, partial } のあとに、more なら { id, sg: [{ label, o, g }] } */
 'use strict';
-importScripts('data.js' + location.search, 'engine.js' + location.search);
+importScripts('data.js' + location.search, 'rules.js' + location.search, 'engine.js' + location.search);
 const E = self.OOMAWARI;
 const pad = (n) => String(n).padStart(2, '0'), toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
 const LENS = ['〜100km', '〜300km', '300km〜', '最長'];
@@ -24,6 +24,10 @@ self.onmessage = (ev) => {
     const t0 = E.ticket(c.from, c.to, c.ic); let b = null;
     if (t0) E.dests(c.from, c.ic).filter((d) => d.fare === t0.fare && d.n !== c.to).slice(0, 3).forEach((d) => { const k = n({ to: d.n }); if (k > 0 && (!b || k > b.g)) b = { label: '到着駅を' + d.n + 'にする（同じ' + d.fare + '円）', o: { to: d.n }, g: k }; });
     if (b) sg.push(b);
+    else if (t0) { // 同じ運賃では見つからないときは、到着駅のとなりあたりまで広げる(行きすぎない駅のうち、いちばん多く見つかるもの)
+      E.dests(c.from, c.ic).filter((d) => d.n !== c.to && d.fare !== t0.fare).sort((x, y) => Math.abs(x.km - t0.km) - Math.abs(y.km - t0.km)).slice(0, 4).forEach((d) => { const k = n({ to: d.n }, 600000); if (k > n0 && (!b || k > b.g)) b = { label: '到着駅を' + d.n + 'にする（' + d.fare + '円）', o: { to: d.n }, g: k }; });
+      if (b) sg.push(b); }
+    if (!c.gray) { const k = E.find(Object.assign({}, c, { gray: true, ic: false }), ridden, 1500000).routes.filter((r) => r.gray).length; if (k) sg.push({ label: '6の字（グレー）も出す。紙のきっぷだけ', o: { gray: true, ic: false }, g: k }); }
   }
   self.postMessage({ id, sg });
 };

@@ -13,10 +13,10 @@ const ok = (cond, msg) => { if (cond) pass++; else { fail++; log.push('NG ' + ms
 // 横浜まわりの発着(折り返しの特例が効く駅のそば)
 const PAIRS = [['横浜', '東神奈川'], ['川崎', '鶴見'], ['新川崎', '武蔵小杉'], ['鶴見', '新子安'], ['品川', '大井町'], ['新宿', '代々木'], ['上野', '御徒町'], ['東京', '有楽町'], ['大崎', '五反田'], ['西大井', '品川']]
   .filter((p) => E.has(p[0]) && E.has(p[1]) && E.ticket(p[0], p[1], true));
-const pairs = QUICK ? PAIRS.slice(0, 4) : PAIRS;
+const SH = (process.env.SHARD || '0/1').split('/').map(Number), pairs = (QUICK ? PAIRS.slice(0, 4) : PAIRS).filter((_, i) => i % SH[1] === SH[0]); // SHARD: 分けて同時に回すとき(例 SHARD=0/4)
 
 // 1) 通らない駅: 折り返しの特例で通る駅(via)を「通らない駅」にしても、その駅を通るルートが出ないこと
-const vias = Array.from(new Set(D.turns.flatMap((t) => t.via)));
+const vias = Array.from(new Set(require('../rules.js').TURNS.flatMap((t) => t.ways.flat(2)))).filter((v) => E.has(v));
 for (const [from, to] of pairs) for (const v of vias) { if (v === from || v === to) continue;
   for (const len of [0, 1]) { const rs = run({ from, to, len, noSt: [v] }).routes;
     rs.forEach((r) => ok(!r.passed.includes(v), `通らない駅 ${v} を通った: ${from}→${to} len${len} ${r.lines.join('/')} ${r.km}km`)); } }

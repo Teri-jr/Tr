@@ -355,8 +355,9 @@ ol,ul{list-style:none}
 <div id="app"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" hidden></div>
-<script src="data.js?v=1.39.0"></script>
-<script src="engine.js?v=1.40.0"></script>
+<script src="data.js?v=2.1.0"></script>
+<script src="rules.js?v=2.1.0"></script>
+<script src="engine.js?v=2.1.0"></script>
 <script>
 'use strict';
 const APP_VERSION = '1.40.0'; // 2.0.0 で index.html と入れ替えた前の画面。もう番号は上げない
@@ -707,7 +708,7 @@ V.make = () => { const m = mkState(), st = E.steps(m.from, m.pcs, cond.ic);
   if (!st) { m.pcs = []; return V.make(); }
   const r = st.route, km = r ? r.km : 0;
   const list = st.cands.map((c, i) => `<button type="button"${c.ok ? ` data-mk="${i}"` : ' disabled'}><span><strong>${esc(c.to)}へ</strong><small>${esc(c.line)}（${esc(c.lines.join('・'))}）${c.ok ? '' : '<br>' + esc(c.why)}</small></span><span class="r">${c.km}km</span></button>`).join('') || '<p class="empty">この先に行ける区間はありません。1つ戻してください。</p>';
-  const ends = st.ends.map((e, i) => `<button type="button" class="end" data-mkend="${i}"><span><strong>${esc(e.n)}で降りる</strong><small>${esc(m.from)}→${esc(e.n)}のきっぷ・ここまで${e.km}km</small></span><span class="r">${e.fare}円</span></button>`).join('');
+  const ends = st.ends.map((e, i) => `<button type="button" class="end" data-mkend="${i}"><span><strong>${esc(e.n)}で降りる</strong><small>${esc(m.from)}→${esc(e.n)}のきっぷ・ここまで${e.km}km${e.gray ? '。グレー（6の字）・紙のきっぷだけ' : ''}</small></span><span class="r">${e.fare}円</span></button>`).join('');
   return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ さがす</a><a href="#/from" class="hl">出発駅を変える</a></header>
 <section style="padding:4px 24px 0;display:flex;flex-direction:column;gap:6px"><h1 class="pg-h1">ルートを自分で作る</h1><p class="note">${esc(m.from)}から、緑の丸（行ける分岐駅）を押してつないでいきます。同じ駅を2回通る区間や、乗り継げない区間は選べません。</p>
 <p style="font-size:15px;font-weight:700">いま <b style="font-size:20px">${esc(st.at)}</b>　ここまで <b style="font-size:20px">${km}</b>km${r ? '・乗換' + (r.legs.length - 1) + '回・' + durTxt(rideMin(r)) : ''}</p></section>
@@ -890,7 +891,7 @@ app.addEventListener('click', (e) => {
   if (d.ic) { setCond({ ic: d.ic === '1' }); return render(); } // 一周をえらんでいてICにしたら、fixCond がいちばん近い駅に直す
   if (d.prev) { setCond({ prev: +d.prev }); return render(); }
   if (d.stp) { const lim = d.stp === 'xfer' ? [0, 20, 1] : d.stp === 'keep' ? [8, 64, 8] : [0, 60, 5]; setCond({ [d.stp]: Math.max(lim[0], Math.min(lim[1], cond[d.stp] + +d.d * lim[2])) }); return render(); }
-  if (d.sw) { setCond({ [d.sw]: !cond[d.sw] }); if (d.sw === 'exp' && cond.exp) toast('ルートの画面に、グリーン車と特急の区間・料金の目安を出します(所要時間は普通列車の目安のまま)'); if (d.sw === 'gray' && cond.gray) toast('グレーなルート(6の字)も出します。係員の判断で認められないおそれがあります'); return render(); }
+  if (d.sw) { setCond(d.sw === 'gray' && !cond.gray ? { gray: true, ic: false } : { [d.sw]: !cond[d.sw] }); if (d.sw === 'exp' && cond.exp) toast('ルートの画面に、グリーン車と特急の区間・料金の目安を出します(所要時間は普通列車の目安のまま)'); if (d.sw === 'gray' && cond.gray) toast('グレーなルート(6の字)も出します。紙のきっぷだけで、係員の判断で認められないおそれがあります'); return render(); }
   if (d.rm) { setCond({ [d.rm]: cond[d.rm].filter((x) => x !== d.v) }); return render(); }
   if (d.add) { const k = d.add, line = k === 'mustLine' || k === 'noLine', seen = new Set(), opts = [];
     (line ? E.lineOpts : E.nodes.map((n) => ({ n }))).forEach((o) => { if (!seen.has(o.n) && !cond[k].includes(o.n) && o.n !== cond.from && o.n !== cond.to) { seen.add(o.n); opts.push(o); } });
@@ -899,7 +900,7 @@ app.addEventListener('click', (e) => {
   const mkEl = e.target.closest('[data-mk],[data-mkend]');
   if (mkEl && mkEl.dataset.mk != null) { const m = mkState(), st = E.steps(m.from, m.pcs, cond.ic), c = st && st.cands[+mkEl.dataset.mk]; if (c && c.ok) { m.pcs.push(c.pc); render(); } return; }
   if (mkEl && mkEl.dataset.mkend != null) { const m = mkState(), st = E.steps(m.from, m.pcs, cond.ic), en = st && st.ends[+mkEl.dataset.mkend]; if (!en) return;
-    const r = E.buildRoute(m.from, en.n, en.pcs); if (!r) return toast('このルートは組み立てられませんでした'); rCache.set((cond.fast ? 'f:' : '') + r.id, r); location.hash = '#/route/' + encodeURIComponent(r.id); return; }
+    const r = E.buildRoute(m.from, en.n, en.pcs, { gray: true, fast: cond.fast }); if (!r) return toast('このルートは組み立てられませんでした'); rCache.set((cond.fast ? 'f:' : '') + r.id, r); location.hash = '#/route/' + encodeURIComponent(r.id); return; }
   if (d.thru) { const r = curRoute(); if (!r) return; return adjust(r, { noThru: true }, '上野東京ラインの直通をやめて、乗りかえる形にしました（この1回だけ）', false, true); }
   if (d.adj || d.unadj) { const r = curRoute(); if (!r) return; const k = d.adj || d.unadj, v = d.v;
     const once = onceOf(r); // この1回だけ乗らないことにした路線(いま開いているルートのぶん)

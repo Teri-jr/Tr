@@ -1,13 +1,14 @@
-/* 大回りジェネレータのルート探索。data.js の路線データ(OOMAWARI_DATA)だけを見て動く。
-   きまり(omawari-rules.md 2章):
-   - 同じ駅を2回通らない(分岐駅を1回ずつしか通らない道だけをたどり、最後に全部の駅を数えなおす)
-   - 到着駅は最後に1回だけ通る(途中で通りすぎる「6の字」は作らない)
-   - 列車が分岐駅に停まらないところは、折り返しの特例(turns)で先の駅まで行って戻る。そのとき通る駅も「通った駅」に入れる
-   - 発駅に戻るのは一周(from と to が同じ)のときだけ
-   画面からは create(DATA) の戻り値の search() / routeById() などを使う。 */
+/* 大回りジェネレータのルート探索。data.js の路線データ(OOMAWARI_DATA)と rules.js のきまり(OOMAWARI_RULES)だけを見て動く。
+   きまりの中身(重複・折り返しの特例・6の字)は rules.js に書いてある。ここでは、
+   - judge()      : 道すじ(辺の並び)が成り立つかを決め、乗る列車を割りあてる。きまりを見るのはここだけ
+   - buildRoute() : judge() の答えを、画面に出す形(列車ごとの区間・乗りかえ駅・注意)にまとめる
+   - search()     : 道すじをしらみつぶしにたどる。候補に残す前に必ず judge() を通す
+   - steps() / plain() : 自分で引く・ふつうの経路。これも buildRoute() を通す
+   画面からは create(DATA) の戻り値の find() / routeById() などを使う。 */
 (function (root) {
 'use strict';
-function create(D) {
+function create(D, RULES) {
+  const turnsAt = RULES.turnsAt, turnAt = new Set(RULES.TURNS.map((t) => t.at)); // turnAt: 折り返しの特例がある分岐駅
   const ST = D.st, SV = D.svc;
   const svcIds = Object.keys(SV), svcNo = {}; svcIds.forEach((k, i) => { svcNo[k] = i; });
   const skip = svcIds.map((k) => new Set(SV[k].skip || []));
@@ -15,6 +16,7 @@ function create(D) {
   const nodeNo = {}, nodeNames = [];
   const nodeOf = (n) => { if (nodeNo[n] === undefined) { nodeNo[n] = nodeNames.length; nodeNames.push(n); } return nodeNo[n]; };
   const stSeg = {}; // 駅 → [[辺の番号, 辺の中の位置]]
+  const stations = Object.keys(ST).map((n) => ({ n, y: ST[n][0] })), stNo = {}; stations.forEach((s, i) => { stNo[s.n] = i; });
   const segNo = {};
 
   /* ===== 辺の下ごしらえ ===== */
@@ -24,8 +26,8 @@ function create(D) {
     segNo[s.id] = i;
     const hops = []; // 駅と駅のあいだごとに、使える運転系統 [系統の番号, 1時間の本数]
     for (let h = 0; h < n; h++) hops.push(s.svc.filter((e) => e[2] <= h && h < e[3]).map((e) => [svcNo[e[0]], e[1]]));
-    return { i, id: s.id, line: s.line, trunk: s.trunk, names, kms, n, len: kms[n], a: nodeOf(names[0]), b: nodeOf(names[n]), hops,
-      reg: s.reg.reduce((m, r) => m | regBit[r], 0), regNames: s.reg, deemed: s.deemed || [] };
+    return { i, id: s.id, line: s.line, trunk: s.trunk, names, no: names.map((x) => stNo[x]), kms, n, len: kms[n], a: nodeOf(names[0]), b: nodeOf(names[n]), hops,
+      reg: s.reg.reduce((m, r) => m | regBit[r], 0), regNames: s.reg };
   });
   const NN = nodeNames.length, adj = nodeNames.map(() => []);
   G.forEach((g) => { adj[g.a].push([g.i, 1, g.b]); adj[g.b].push([g.i, -1, g.a]); });
@@ -36,13 +38,8 @@ function create(D) {
     const t = (D.tracks || {})[g.id]; if (!t) return [all];
     const out = t.map((l) => l.map((k) => svcNo[k])); all.forEach((x) => { if (!out.some((l) => l.includes(x))) out[0].push(x); }); return out; });
   const inTr = (s, g, sv) => TR[s][g].includes(sv);
-  // 旅規69条: この辺をぜんぶ通ったら、もう一方の経路の駅も通ったとみなす
-  const sames = (D.same || []).map((x) => ({ segs: x.segs.map((id) => segNo[id]), as: x.as, law: x.law }));
-  const turns = D.turns.map((t) => ({ at: t.at, to: t.to, via: t.via, law: t.law, toward: segNo[t.toward[0]], need: t.need.map((x) => segNo[x]), except: (t.except || []).map((x) => segNo[x]), only: t.only ? t.only.map((x) => segNo[x]) : null }));
-  // 分岐駅を通過する列車の特例(160条の4)の駅。停まらずに通りすぎただけなら、あとでその駅に着いてもよい(例: 横浜から東海道線で東神奈川を通過 → 最後に横浜線で東神奈川)
   // 上野東京ライン直通(常磐線が東京・品川から日暮里まで通しで走る区間)。切ると、日暮里などで乗りかえる形になる
   const JIDX = svcIds.indexOf('joban_r'), THRU = new Set(G.map((g, i) => (['tokaido1', 'tohoku1', 'tohoku2', 'tohoku3'].includes(g.id) ? i : -1)).filter((i) => i >= 0));
-  const PASSOK = new Set(turns.filter((t) => t.need.length === 0 && /160条の4/.test(t.law)).map((t) => t.at));
 
   /* ===== 略図(342×300)への写しかた ===== */
   const B = { w: 138.93, e: 140.88, s: 34.87, n: 36.46 }, KX = 111.3 * Math.cos(35.7 * Math.PI / 180), KY = 111.3;
@@ -134,173 +131,212 @@ function create(D) {
   }
   function riddenSet(ids) { const set = new Set(); (ids || []).forEach((id) => { const r = piecesOf(id); if (r) r.pcs.forEach((p) => { for (let h = Math.min(p[1], p[2]); h < Math.max(p[1], p[2]); h++) set.add(hopKey(p[0], h)); }); }); return set; }
 
-  /* ===== 1本のルートを組み立てる(駅の重なり・折り返し・列車の割りあてを確かめる) ===== */
+  /* ===== 道すじが成り立つかを決める(きまりは rules.js) ===== */
+  const hopOf = {}; // 'A|B' → [辺, 何番目の区間, km]
+  G.forEach((g) => { for (let h = 0; h < g.n; h++) { const v = [g.i, h, g.kms[h + 1] - g.kms[h]]; hopOf[g.names[h] + '|' + g.names[h + 1]] = v; hopOf[g.names[h + 1] + '|' + g.names[h]] = v; } });
+  const mins1 = (km, v) => km / SV[svcIds[v]].v * 60, pen = (tph) => 4 / Math.max(1, tph); // pen: 同じ手間なら、本数の多い系統を選ぶ(横浜〜東神奈川は横浜線の直通より京浜東北線)
+  // 使ってよい列車。o: { banned: 系統ごとの真偽, noRare: 1時間1本以下を使わない, noThru: 常磐線の直通を使わない, fast: 速い列車を優先 }
+  const ctxs = new Map();
+  function ctxOf(o) {
+    const key = (o.banned ? o.banned.map((b) => (b ? 1 : 0)).join('') : '') + '/' + !!o.noRare + !!o.noThru + !!o.fast; let c = ctxs.get(key); if (c) return c;
+    // use: 辺・区間ごとの使える列車 [系統, 1時間の本数, 分, 本数の少なさ] / same: ひとつ前の区間と、列車の顔ぶれが同じか
+    const use = G.map((g) => g.hops.map((l, h) => l.filter((e) => !(o.banned && o.banned[e[0]]) && !(o.noThru && e[0] === JIDX && THRU.has(g.i)) && !(o.noRare && e[1] <= 1)).map((e) => [e[0], e[1], mins1(g.kms[h + 1] - g.kms[h], e[0]), pen(e[1])])));
+    const same = use.map((g) => g.map((l, h) => h > 0 && l.length === g[h - 1].length && l.every((e, i) => e[0] === g[h - 1][i][0])));
+    c = { use, same, xp: o.fast ? 5 : 10000, memo: new Map() }; // xp: 乗りかえ1回の重み(分)。ふつうは回数がいちばん少ないもの、「速い列車を優先」では1回5分とみなす
+    if (ctxs.size > 40) ctxs.clear(); ctxs.set(key, c); return c;
+  }
+  // 系統 v が駅の並び st をずっと走るか。走るなら { km, mins, tph }
+  function run(cx, v, st) { let km = 0, tph = 99; for (let i = 1; i < st.length; i++) { const q = hopOf[st[i - 1] + '|' + st[i]], e = q && cx.use[q[0]][q[1]].find((x) => x[0] === v); if (!e) return null; km += q[2]; tph = Math.min(tph, e[1]); } return { km, tph, mins: mins1(km, v) }; }
+  // 駅の並び st の両端に停まる系統のうち、いちばん早いもの
+  function link(cx, st) { let b = null; const q = hopOf[st[0] + '|' + st[1]]; if (!q) return null;
+    for (const e of cx.use[q[0]][q[1]]) { const v = e[0]; if (skip[v].has(st[0]) || skip[v].has(st[st.length - 1])) continue; const r = run(cx, v, st); if (r && (!b || r.mins + pen(r.tph) < b.mins + pen(b.tph))) b = { v, st, km: r.km, mins: r.mins, tph: r.tph }; } return b; }
+  /* 折り返しの特例を使った乗りつぎ。系統 p で分岐駅に来て、way のとおりに折り返し、系統 n で出ていく(p<0: 分岐駅から乗る、n<0: 分岐駅で降りる)。
+     { c: 手間(5分たして、同じくらいなら分岐駅でそのまま乗りかえるほうを選ぶ), tail: p に乗ったまま先へ行く駅の並び, mid: あいだに乗る列車, lead: n で分岐駅まで戻ってくる駅の並び } */
+  function detour(cx, t, w, p, n) {
+    const key = ((t.no * 16 + w) * 128 + p + 1) * 128 + n + 1; let r = cx.memo.get(key); if (r !== undefined) return r; r = null;
+    const way = t.ways[w], X = t.at, K = way.length, first = way[0], last = way[K - 1], stops = (v) => v < 0 || !skip[v].has(X);
+    if (!t.pass || !stops(p) || !stops(n)) { // 160条の4は、どちらかの列車が分岐駅を通過するときだけ
+      const a = p >= 0 && !skip[p].has(first[first.length - 1]) && run(cx, p, first), b = n >= 0 && !skip[n].has(last[0]) && run(cx, n, last), mid = []; let ok = !!(a || stops(p)) && !!(b || stops(n));
+      for (let k = 0; ok && k < K; k++) { if ((k === 0 && a) || (k === K - 1 && b)) continue; const l = link(cx, way[k]); if (l) mid.push(l); else ok = false; }
+      if (ok) r = { t, tail: a ? { st: first, km: a.km, mins: a.mins } : null, lead: b ? { st: last, km: b.km, mins: b.mins, tph: b.tph } : null, mid,
+        c: 5 + cx.xp * (mid.length + (n >= 0 ? 1 : 0) - (p < 0 ? 1 : 0)) + (a ? a.mins : 0) + (b ? b.mins : 0) + mid.reduce((s, l) => s + l.mins + pen(l.tph), 0) };
+    }
+    cx.memo.set(key, r); return r;
+  }
+  /* 列車の割りあて。乗りかえがいちばん少なく、同じなら早い組みあわせ。
+     names: 駅の並び hops: [{ s:辺, h:区間, km }]。o.open: 終わりの駅に停まらなくてよい(まだ先へ引く途中) o.tr: 末期モード(線路の組を守り、特例は使わない) o.max: 列車の本数の上限 */
+  const mark = new Int32Array(stations.length), onPath = { has: (n) => mark[stNo[n]] === markGen }; let markGen = 0; // いま調べている道すじの駅のしるし(judge がつける)
+  const MW = 16, COST = new Float64Array(3000 * MW), BACK = new Int8Array(3000 * MW); // 使いまわす表(区間×列車)
+  function assign(cx, names, hops, o) {
+    const H = hops.length, how = new Map(), opts = new Array(H), like = o.like, lim = o.max ? cx.xp * o.max : Infinity; let prev = null;
+    const turnsOf = (j) => (o.tr || !turnAt.has(names[j]) ? null : turnsAt(names, j, onPath, o.avoid));
+    const best = (tl, p, n) => { let b = null; tl.forEach((x) => x.ways.forEach((way) => { const d = detour(cx, x.t, x.t.ways.indexOf(way), p, n); if (d && (!b || d.c < b.c)) b = d; })); return b; };
+    for (let h = 0; h < H; h++) { const nm = names[h], hp = hops[h], opt = opts[h] = o.tr ? cx.use[hp.s][hp.h].filter((e) => inTr(hp.s, hp.g, e[0])) : cx.use[hp.s][hp.h], n = opt.length, R = h * MW, Q = R - MW; if (!n) return { ng: h };
+      const same = !o.tr && h > 0 && hops[h - 1].s === hp.s && cx.same[hp.s][Math.max(hp.h, hops[h - 1].h)], tl = turnsOf(h), m = h ? prev.length : 0; let any = false, lo = Infinity;
+      let sb = -1; for (let y = 0; y < m; y++) if (COST[Q + y] < Infinity && !skip[prev[y][0]].has(nm) && (sb < 0 || COST[Q + y] < COST[Q + sb])) sb = y; // ここで降りられる列車のうち、いちばん手間の少ないもの
+      for (let x = 0; x < n; x++) { const e = opt[x], v = e[0], lk = like && like[v], tm = lk ? e[2] * 0.2 : e[2], pn = lk ? 0 : e[3]; let c = Infinity, b = -1, w = null; // like: かならず乗る路線は、同じ手間ならそちらを選ぶ
+        if (!h) { if (!skip[v].has(nm)) c = tm + pn; if (tl) { const d = best(tl, -1, v); if (d && d.c + tm + pn < c) { c = d.c + tm + pn; w = d; } } }
+        else { let y = x; if (!same) { y = -1; for (let i = 0; i < m; i++) if (prev[i][0] === v) { y = i; break; } }
+          if (y >= 0) { c = COST[Q + y] + tm; b = y; }
+          if (sb >= 0) { const c2 = COST[Q + sb] + cx.xp + tm + pn; if (c2 < c && !skip[v].has(nm)) { c = c2; b = sb; } }
+          if (tl) for (let i = 0; i < m; i++) { if (prev[i][0] === v || COST[Q + i] === Infinity) continue; const d = best(tl, prev[i][0], v); if (d && COST[Q + i] + d.c + tm + pn < c) { c = COST[Q + i] + d.c + tm + pn; b = i; w = d; } } }
+        COST[R + x] = c; BACK[R + x] = b; if (w) how.set(R + x, w); if (c < Infinity) { any = true; if (c < lo) lo = c; } }
+      if (!any) return { ng: h }; // この駅で乗りつげる列車がない
+      if (lo > lim) return { ng: h, many: true }; // 乗りかえが多すぎる
+      prev = opt; }
+    let bx = -1, bc = Infinity, end = null; const to = names[H], tl = turnsOf(H), Q = (H - 1) * MW;
+    prev.forEach((e, y) => { const c = COST[Q + y]; if (c === Infinity) return; if ((o.open || !skip[e[0]].has(to)) && c < bc) { bc = c; bx = y; end = null; } if (tl) { const d = best(tl, e[0], -1); if (d && c + d.c < bc) { bc = c + d.c; bx = y; end = d; } } });
+    if (bx < 0) return { ng: H };
+    const pick = new Array(H), turn = {}; if (end) turn[H] = end;
+    for (let h = H - 1; h >= 0; h--) { const k = h * MW + bx; pick[h] = opts[h][bx]; if (how.size && how.has(k)) turn[h] = how.get(k); bx = BACK[k]; }
+    return { pick, turn, cost: bc };
+  }
+  /* 道すじ pcs([[辺, どこから, どこまで(, 線路の組)]…])を調べる。成り立てば { names, hops, pick, turn, six }、だめなら { ng: 'dup'|'train'|'road', at: 駅 }。
+     o: ctxOf の条件 + { six: 6の字も許す, avoid: 通らない駅(Set), open } */
+  function judge(from, to, pcs, o) {
+    const loop = from === to, names = [from], hops = [], mk = pcs.length > 0 && pcs.every((p) => p.length > 3), used = new Set(); let six = false;
+    if (!pcs.length || (loop && !isLoopStation(from))) return { ng: 'road' };
+    markGen++; mark[stNo[from]] = markGen;
+    for (let k = 0; k < pcs.length; k++) { const s = pcs[k][0], i0 = pcs[k][1], i1 = pcs[k][2], g = G[s], d = i1 > i0 ? 1 : -1, lastPc = k === pcs.length - 1;
+      if (!g || i0 === i1 || g.names[i0] !== names[names.length - 1]) return { ng: 'road' };
+      for (let i = i0; i !== i1; i += d) { const j = i + d, nm = g.names[j], q = g.no[j], last = lastPc && j === i1, h = Math.min(i, j);
+        if (mk) { const tk = (s * 16 + pcs[k][3]) * 1000 + h; if (used.has(tk)) return { ng: 'dup', at: nm }; used.add(tk); } // 末期モード: 駅ではなく線路の重なりを見る
+        else if (mark[q] === markGen && !(loop && last && hops.length)) { if (last && o.six && nm === to && stSeg[nm].length > 2) six = true; else return { ng: 'dup', at: nm }; } // きまり1。6の字は最後の駅だけ
+        mark[q] = markGen; names.push(nm); hops.push({ s, h, km: Math.abs(g.kms[j] - g.kms[i]), g: mk ? pcs[k][3] : -1 }); } }
+    if (names[names.length - 1] !== to) return { ng: 'road' };
+    if (loop && pcs.length < 2) return { ng: 'dup', at: to };
+    const a = assign(o.cx || ctxOf(o), names, hops, { open: o.open, avoid: o.avoid, like: o.like, tr: mk, max: o.max }); if (a.ng !== undefined) return { ng: 'train', at: names[a.ng] };
+    if (mk) { const st = new Set(); // 末期モード: 列車が停まる駅は1回だけ(停まらずに通りすぎる駅は数えない)
+      for (let h = 0; h <= hops.length; h++) { const n = names[h]; if (h && h < hops.length && skip[a.pick[h - 1][0]].has(n) && skip[a.pick[h][0]].has(n)) continue; if (st.has(n) && !(loop && h === hops.length)) return { ng: 'dup', at: n }; st.add(n); } }
+    return { names, hops, pick: a.pick, turn: a.turn, cost: a.cost, six, mk, loop };
+  }
+
+  // judge() の答えを、乗る列車の順にならべる。{ v:系統, a→b:乗る駅と降りる駅, h0・h1:道すじの何番目から何番目まで, km, mins, tph, pre/post:折り返しの分の駅の並び, turn:bで折り返すならその特例 }
+  function trains(q) {
+    const { names, hops, pick, turn } = q, H = hops.length, out = []; let h0 = 0, lead = null; // h0・lead: いまの列車に乗ったところ
+    const mm = (m) => Math.max(2, Math.round(m)), end = (st) => st[st.length - 1];
+    const ride = (h1, tail, t) => { const v = pick[h0][0]; let km = 0, tph = 99; for (let h = h0; h < h1; h++) { km += hops[h].km; tph = Math.min(tph, pick[h][1]); }
+      if (lead) { km += lead.km; tph = Math.min(tph, lead.tph); } if (tail) km += tail.km;
+      out.push({ v, a: lead ? lead.st[0] : names[h0], b: tail ? end(tail.st) : names[h1], h0, h1, km, mins: mm(mins1(km, v)), tph, pre: lead && lead.st, post: tail && tail.st, turn: tail ? t : null }); };
+    for (let j = 0; j <= H; j++) { const d = turn[j];
+      if (!d) { if (j === H || (j && pick[j][0] !== pick[j - 1][0])) { ride(j, null, null); h0 = j; lead = null; } continue; }
+      if (j) ride(j, d.tail, d.t);
+      d.mid.forEach((l) => out.push({ v: l.v, a: l.st[0], b: end(l.st), h0: j, h1: j, km: l.km, mins: mm(l.mins), tph: l.tph, pre: l.st, post: null, turn: end(l.st) === d.t.at ? null : d.t }));
+      h0 = j; lead = d.lead; }
+    return out;
+  }
+
+  /* ===== judge() の答えを、画面に出す形にまとめる =====
+     legs: [路線名, 方面, 分, 色, 略図の線, { tph:本数, km:実際に乗るkm, rare, warn, disp:直通の路線名, st:乗ってから降りるまでに通る駅 }]
+     stops: [駅, 発駅からの営業キロ(折り返しの分は入れない), 注意]。stopHop: その乗りかえが道すじの何番目の駅か(折り返す駅では、分岐駅の番号) */
   function buildRoute(from, to, pcs, o) {
-    o = o || {}; const banned = o.banned, loop = from === to;
-    const mk = pcs.length > 0 && pcs.every((p) => p.length > 3), used = new Set(); // 末期モード: 駅は数えず、同じ線路を2回通らないことだけを見る
-    const seq = [{ n: from, km: 0 }], hops = [], seen = new Set([from]), joint = {}; let km = 0, regM = 0, revisit = null; const regKm = {};
-    for (let k = 0; k < pcs.length; k++) { const s = pcs[k][0], i0 = pcs[k][1], i1 = pcs[k][2], g = G[s], d = i1 > i0 ? 1 : -1;
-      if (!g || g.names[i0] !== seq[seq.length - 1].n) return null;
-      if (k) joint[seq.length - 1] = [pcs[k - 1][0], s];
-      regM |= g.reg;
-      for (let i = i0; i !== i1; i += d) { const nm = g.names[i + d], dk = Math.abs(g.kms[i + d] - g.kms[i]); km += dk;
-        const last = k === pcs.length - 1 && i + d === i1;
-        if (mk) { const tk = (s * 16 + pcs[k][3]) * 1000 + Math.min(i, i + d); if (used.has(tk)) return null; used.add(tk); } // 同じ線路を2回通る
-        else if (seen.has(nm) && !(loop && last)) { if (last && isNode(nm) && (PASSOK.has(nm) || o.gray)) revisit = nm; else return null; } // 同じ駅を2回通る(通過しただけの特例駅に最後に着くのは、列車を決めたあとで確かめる)
-        seen.add(nm); hops.push({ s, h: Math.min(i, i + d), km: dk, g: mk ? pcs[k][3] : -1 }); seq.push({ n: nm, km });
-        g.regNames.forEach((r) => { regKm[r] = (regKm[r] || 0) + dk; }); }
-      if (!mk) for (const dn of g.deemed) { if (seen.has(dn)) return null; seen.add(dn); } } // みなし通過駅
-    const H = hops.length; if (!H || seq[H].n !== to) return null;
-    const deemedBy = [];
-    for (const sm of mk ? [] : sames) { if (!sm.segs.every((s) => pcs.some((p) => p[0] === s && Math.abs(p[2] - p[1]) === G[s].n))) continue;
-      for (const dn of sm.as) { if (seen.has(dn)) return null; seen.add(dn); } deemedBy.push(sm); } // 69条で同じ経路とみなす
-    // 折り返しの特例
-    joint[0] = [null, pcs[0][0]]; joint[H] = [pcs[pcs.length - 1][0], null];
-    const turnAt = {};
-    for (const j in mk ? {} : joint) { const X = seq[j].n, pv = joint[j][0], nx = joint[j][1];
-      for (const t of turns) { if (t.at !== X || pv === t.toward || nx === t.toward || t.except.includes(pv) || t.except.includes(nx) || (t.only && !((pv == null || t.only.includes(pv)) && (nx == null || t.only.includes(nx))))) continue;
-        const req = t.need.length > 0; if (req ? !(t.need.includes(pv) || t.need.includes(nx)) : (pv == null || nx == null)) continue;
-        const clash = t.via.some((v) => seen.has(v));
-        if (req) { if (clash) return null; turnAt[j] = { t, req: true }; } else if (!clash) turnAt[j] = { t, req: false }; } }
-    // 列車の割りあて: 乗換がいちばん少なく、同じなら早い組みあわせ
-    const opt = hops.map((hp) => G[hp.s].hops[hp.h].filter((e) => !(banned && banned[e[0]]) && !(o.noThru && e[0] === JIDX && THRU.has(hp.s)) && !(o.noRare && e[1] <= 1) && (hp.g < 0 || inTr(hp.s, hp.g, e[0]))));
-    // 列車の割りあて(opt: 辺ごとに乗れる系統)。乗換がいちばん少なく、同じなら早い組みあわせ。ない場合は null
-    const assign = (opt) => {
-    const INF = 1e12, cost = [], back = [], XP = o.fast ? 5 : 10000; // 乗換1回の重み。速い列車を優先するときは5分ぶん
-    for (let h = 0; h < H; h++) { if (!opt[h].length) return null; cost.push(new Array(opt[h].length).fill(INF)); back.push(new Array(opt[h].length).fill(-1));
-      const stn = seq[h].n, free = !!turnAt[h]; // 折り返しの特例がある駅は、通過する列車でも先の駅で乗り換えられる
-      opt[h].forEach((e, x) => { const tm = hops[h].km / SV[svcIds[e[0]]].v * 60, pen = 4 / Math.max(1, e[1]); // 乗りはじめる系統は、本数の多いほうを少し優先(横浜〜東神奈川は横浜線の直通より京浜東北線)
-        if (h === 0) { if (free || !skip[e[0]].has(stn)) cost[0][x] = tm + pen; return; }
-        opt[h - 1].forEach((p, y) => { const c0 = cost[h - 1][y]; if (c0 >= INF) return; let c;
-          if (p[0] === e[0]) c = c0 + tm; else if (free || (!skip[p[0]].has(stn) && !skip[e[0]].has(stn))) c = c0 + XP + tm + pen; else return;
-          if (c < cost[h][x]) { cost[h][x] = c; back[h][x] = y; } }); }); }
-    let bx = -1, bc = INF; const endFree = !!turnAt[H];
-    opt[H - 1].forEach((e, x) => { if ((endFree || !skip[e[0]].has(to)) && cost[H - 1][x] < bc) { bc = cost[H - 1][x]; bx = x; } });
-    if (bx < 0) return null; // 乗り継げる列車がない
-    const pk = new Array(H); for (let h = H - 1; h >= 0; h--) { pk[h] = opt[h][bx]; bx = back[h][bx]; }
-    return pk; };
-    let pick, grayRoute = false;
-    if (revisit) { let first = -1; for (let j = 0; j < H; j++) if (seq[j].n === revisit) { first = j; break; }
-      if (first < 1) return null;
-      // 停まらずに通りすぎた駅(特例)なら正規のルート。そうでなければ「6の字」(途中で通った駅で最後に降りる)で、グレー
-      if (PASSOK.has(revisit)) pick = assign(opt.map((a, h) => (h === first - 1 || h === first) ? a.filter((e) => skip[e[0]].has(revisit)) : a));
-      if (!pick && o.gray) { pick = assign(opt); grayRoute = !!pick; } }
-    else pick = assign(opt);
-    if (!pick) return null;
-    if (mk) { const stopAt = new Set(); // 末期モード: 列車が停まる駅は1回だけ(停まらずに通りすぎる駅は数えない)
-      for (let h = 0; h <= H; h++) { const n = seq[h].n, st = h === 0 || h === H || (h > 0 && !skip[pick[h - 1][0]].has(n)) || (h < H && !skip[pick[h][0]].has(n));
-        if (!st) continue; if (stopAt.has(n) && !(loop && h === H)) return null; stopAt.add(n); } }
-    // 列車ごとにまとめる
-    const legs = [], stops = [[from, 0]], legSvc = [], stopHop = [0]; let h0 = 0;
-    const noteOf = (j) => { const u = turnAt[j]; if (!u) return ''; const t = u.t;
-      const X = seq[j].n, skips = (j > 0 && skip[pick[j - 1][0]].has(X)) || (j < H && skip[pick[j][0]].has(X)); // 乗る列車がこの駅を通過する
-      if (!u.req && skips && j > 0 && j < H) return '列車が' + t.at + 'に停まらないので、' + t.to + 'で乗り換えて折り返す（折り返し可・' + t.law + '）';
-      if (!u.req && skips) return t.at + 'には停まらない列車。' + (j === 0 ? '先に' + t.to + 'へ出て乗る' : t.to + 'まで行って戻る') + '（折り返し可・' + t.law + '）';
-      if (!u.req) return t.at + 'で乗り換え。' + t.to + 'まで乗って折り返してもよい（折り返し可・' + t.law + '）';
-      if (+j === 0) return t.at + 'には停まらない列車。先に' + t.to + 'へ出て乗る（折り返し可・' + t.law + '）';
-      if (+j === H) return t.at + 'には停まらない列車。' + t.to + 'まで行って戻る（折り返し可・' + t.law + '）';
-      return '列車が' + t.at + 'に停まらないので、' + t.to + 'で乗り換えて折り返す（折り返し可・' + t.law + '）'; };
-    const extraOf = (j) => { const u = turnAt[j]; if (!u || !u.req) return 0; const a = ST[u.t.at], b = ST[u.t.to]; return Math.round(Math.hypot((a[1] - b[1]) * KY, (a[2] - b[2]) * KX) * 1.15 * 2 / 45 * 60); };
-    let rare = false;
-    for (let h = 1; h <= H; h++) { if (h < H && pick[h][0] === pick[h0][0]) continue;
-      const sv = pick[h0][0], S = SV[svcIds[sv]]; let mins = 0, tph = 99; for (let x = h0; x < h; x++) { mins += hops[x].km / S.v * 60; tph = Math.min(tph, pick[x][1]); }
-      mins = Math.max(2, Math.round(mins)) + extraOf(h0) + (h === H ? extraOf(H) : 0);
-      const u = turnAt[h], name = h < H && u && u.req ? u.t.to : seq[h].n, o2 = { tph };
-      if (tph <= 1) { o2.rare = true; o2.warn = '1時間に1本ほど。発車時刻を先に調べておく'; rare = true; }
-      if (S.warn) o2.warn = (o2.warn ? o2.warn + '。' : '') + S.warn;
-      if (seq[h0].n === '浜川崎' && h0 > 0) o2.warn = (o2.warn ? o2.warn + '。' : '') + '浜川崎は改札の外で乗り換え。ICカードは簡易改札機にタッチしない';
-      { const tb = (D.through || {})[svcIds[sv]], parts = []; // 直通列車は、走る区間ごとの路線名を「・」でつなげて見せる(例: 横須賀線・総武快速線)
-        if (tb) { for (let x = h0; x < h; x++) { const nm = tb[G[hops[x].s].id] || S.n; if (parts[parts.length - 1] !== nm) parts.push(nm); } if (parts.length > 1) o2.disp = parts.join('・'); } }
-      legs.push([S.n, name + '方面', mins, S.c, pathD(seq.slice(h0, h + 1).map((x) => x.n)), o2]); legSvc.push(sv);
-      const st = [name, f1(seq[h].km)]; if (h === H && noteOf(H)) st.push(noteOf(H)); else if (h < H && noteOf(h)) st.push(noteOf(h)); stops.push(st); stopHop.push(h); h0 = h; }
-    if (noteOf(0)) stops[0].push(noteOf(0));
-    const regs = D.regions.filter((r) => regM & regBit[r]), top = regs.slice().sort((a, b) => regKm[b] - regKm[a]);
+    o = o || {}; const q = judge(from, to, pcs, Object.assign({}, o, { six: !!o.gray })); if (q.ng) return null;
+    const { names, hops, turn } = q, cum = [0]; hops.forEach((h, i) => cum.push(cum[i] + h.km));
+    const regKm = {}; let regM = 0; hops.forEach((h) => { const g = G[h.s]; regM |= g.reg; g.regNames.forEach((r) => { regKm[r] = (regKm[r] || 0) + h.km; }); });
+    const legs = [], stops = [[from, 0]], stopHop = [0], turned = []; let rare = false;
+    trains(q).forEach((x, i) => { const S = SV[svcIds[x.v]], e = { tph: x.tph, km: f1(x.km) }, warn = (t) => { e.warn = (e.warn ? e.warn + '。' : '') + t; };
+      if (x.tph <= 1) { e.rare = rare = true; warn('1時間に1本ほど。発車時刻を先に調べておく'); }
+      if (S.warn) warn(S.warn);
+      if (x.a === '浜川崎' && i) warn('浜川崎は改札の外で乗り換え。ICカードは簡易改札機にタッチしない');
+      const tb = (D.through || {})[svcIds[x.v]], parts = []; // 直通列車は、走る区間ごとの路線名を「・」でつなげて見せる(例: 横須賀線・総武快速線)
+      if (tb) { for (let h = x.h0; h < x.h1; h++) { const nm = tb[G[hops[h].s].id] || S.n; if (parts[parts.length - 1] !== nm) parts.push(nm); } if (parts.length > 1) e.disp = parts.join('・'); }
+      e.st = (x.pre || []).slice(0, -1).concat(x.h1 > x.h0 ? names.slice(x.h0, x.h1 + 1) : x.pre.slice(-1), (x.post || []).slice(1)); // 乗ってから降りるまでに通る駅(折り返しの分も入る)
+      legs.push([S.n, x.b + '方面', x.mins, S.c, pathD(e.st), e]);
+      const st = [x.b, f1(cum[x.h1])];
+      if (x.turn) { turned.push({ at: x.turn.at, to: x.b, law: x.turn.law }); st.push('ここで折り返す。折り返し可（' + x.turn.law + '）。' + x.turn.at + '〜' + x.b + 'は2回乗ってよく、その分は距離に入れない。改札は出ない'); }
+      stops.push(st); stopHop.push(x.h1); });
+    const km = cum[hops.length], regs = D.regions.filter((r) => regM & regBit[r]), top = regs.slice().sort((a, b) => regKm[b] - regKm[a]);
     const title = regs.length >= 5 ? '関東をひとまわり。' : regs.length === 0 ? '都心をぐるり。' : regs.length === 1 ? regs[0] + 'をぐるり。' : top[0] + 'と' + top[1] + 'をぐるり。';
     const mid = stops.slice(1, -1).map((s) => s[0]);
-    const passed = seq.map((x) => x.n); deemedBy.forEach((sm) => sm.as.forEach((v) => passed.push(v))); Object.keys(turnAt).forEach((j) => { if (turnAt[j].req) turnAt[j].t.via.forEach((v) => passed.push(v)); });
-    return { id: idOf(from, to, pcs), mk, gray: grayRoute, from, to, loop, km: f1(km), title, via: (mid.length > 6 ? mid.slice(0, 6).concat('ほか') : mid).join('・') || '乗換なし', regions: regs, stops, legs,
-      rare, passed, hopKeys: hops.map((hp) => hopKey(hp.s, hp.h)), hopKm: hops.map((hp) => hp.km), hopSt: seq.map((x) => x.n), hopSeg: hops.map((hp) => G[hp.s].id), stopHop, pcs, lines: legs.map((l) => l[0]) };
+    return { id: idOf(from, to, pcs), mk: q.mk, gray: q.six, from, to, loop: q.loop, km: f1(km), title, via: (mid.length > 6 ? mid.slice(0, 6).concat('ほか') : mid).join('・') || '乗換なし', regions: regs, stops, legs,
+      rare, turns: turned, passed: passedOf(q), hopKeys: hops.map((h) => hopKey(h.s, h.h)), hopKm: hops.map((h) => h.km), hopSt: names, hopSeg: hops.map((h) => G[h.s].id), stopHop, pcs, lines: legs.map((l) => l[0]) };
   }
+  // 通る駅ぜんぶ(折り返しで道すじの外を乗る駅も入れる)
+  function passedOf(q) { const out = q.names.slice(); Object.keys(q.turn).forEach((j) => { const d = q.turn[j]; [d.tail, d.lead].concat(d.mid).forEach((x) => { if (x) x.st.forEach((n) => { if (!out.includes(n)) out.push(n); }); }); }); return out; }
   function routeById(id, o) { const r = piecesOf(id); return r ? buildRoute(r.from, r.to, r.pcs, Object.assign({ gray: true }, o)) : null; } // 開くだけなら、グレーなルートも組み立てる
 
   /* ===== さがす =====
-     c: { ic, win(使える分), len(0:〜100km 1:〜300km 2:300km〜 3:最長), xfer, xmin, meal, rare, want, avoid, mustLine, noLine, mustSt, noSt, prev }
+     c: { ic, win(使える分), len(0:〜100km 1:〜300km 2:300km〜 3:最長), xfer, xmin, meal, rare, want, avoid, mustLine, noLine, mustSt, noSt, prev, gray, mk, fast }
      分岐駅を1回ずつしか通らない道をしらみつぶしにたどる。数百万通りあるので、条件に合わなくなった枝(長すぎる・乗換が多すぎる・時間に収まらない)は
-     その場で切り、長い辺(8km以上)の組みあわせが同じものは点数のいちばん高い1本だけ残す。 */
+     その場で切り、長い辺(8km以上)の組みあわせが同じものは点数のいちばん高い1本だけ残す。残す前に judge() で確かめるので、成り立たない道が成り立つ道を押しのけることはない。 */
   const STEP_LIMIT = 8000000, KEEP = 8;
-  // 2つの辺を同じ列車で通りぬけ、その列車が駅Xに停まらないか(160条の4の特例駅を「通過しただけ」にできるか)
-  const thruCache = new Map();
-  function thruSkip(s1, s2, X) { const key = s1 * 100000 + s2 * 100 + (nodeNo[X] || 0); let v = thruCache.get(key); if (v !== undefined) return v;
-    const all = (s) => { let set = null; for (const hs of G[s].hops) { const ids = new Set(hs.map((e) => e[0])); set = set ? new Set([...set].filter((x) => ids.has(x))) : ids; } return set || new Set(); };
-    const a = all(s1), b = all(s2); v = false; for (const id of a) if (b.has(id) && skip[id].has(X)) { v = true; break; } thruCache.set(key, v); return v; }
+  const turnSt = new Set(); RULES.TURNS.forEach((t) => t.ways.forEach((w) => w.forEach((k) => k.forEach((n) => turnSt.add(n))))); // 折り返しで寄るかもしれない駅
   function search(from, to, c, riddenIds) {
     const tk = ticket(from, to, c.ic); if (!tk || !(c.win > 0)) return { routes: [], partial: false };
     const loop = from === to; if (loop && c.ic) return { routes: [], partial: false }; // 一周は紙のきっぷだけ
     // 使えない系統・辺
-    const banned = svcIds.map((k) => (c.noLine || []).includes(SV[k].n)), noSt = new Set(c.noSt || []), avoidM = (c.avoid || []).reduce((m, r) => m | regBit[r], 0);
+    const banned = svcIds.map((k) => (c.noLine || []).includes(SV[k].n)), noSt = new Set((c.noSt || []).filter((n) => n !== from && n !== to)), avoidM = (c.avoid || []).reduce((m, r) => m | regBit[r], 0);
     const ridden = c.prev ? riddenSet(riddenIds) : new Set(), pen = c.prev === 2 ? 2 : c.prev === 1 ? 0.5 : 0;
     // 辺の一部(i0→i1)を使えるか、使えるなら その長さ・最短の分・系統の集まり・点数
     function part(s, i0, i1, tg) { const g = G[s], lo = Math.min(i0, i1), hi = Math.max(i0, i1); let mins = 0, m0 = 0, m1 = 0, km = 0, rk = 0;
       if (g.reg & avoidM) return null;
-      for (let i = lo; i <= hi; i++) if (noSt.has(g.names[i]) && g.names[i] !== from && g.names[i] !== to) return null;
+      for (let i = lo; i <= hi; i++) if (noSt.has(g.names[i])) return null;
       for (let h = lo; h < hi; h++) { let v = 0; for (const e of g.hops[h]) { if (banned[e[0]] || (c.noThru && e[0] === JIDX && THRU.has(s)) || (!c.rare && e[1] <= 1) || (tg != null && !inTr(s, tg, e[0]))) continue; v = Math.max(v, SV[svcIds[e[0]]].v); if (e[0] < 32) m0 |= 1 << e[0]; else m1 |= 1 << (e[0] - 32); }
         if (!v) return null; const dk = g.kms[h + 1] - g.kms[h]; km += dk; mins += dk / v * 60; if (ridden.has(hopKey(s, h))) rk += dk; }
       return { km, mins, m0, m1, sc: km - pen * rk, reg: g.reg }; }
     const full = G.map((g) => part(g.i, 0, g.n));
     // 長い辺の組みあわせで仲間分けする
     const thr = c.len === 0 ? 3 : 8, cls = new Array(G.length).fill(-1);
-    G.map((g) => g).filter((g) => g.len >= thr).sort((a, b) => b.len - a.len).slice(0, 52).forEach((g, i) => { cls[g.i] = i; });
+    G.filter((g) => g.len >= thr).sort((a, b) => b.len - a.len).slice(0, 52).forEach((g, i) => { cls[g.i] = i; });
     const maxKm = c.len === 0 ? 100 : c.len === 1 ? 300 : Infinity, minKm = Math.max(tk.km + 0.05, c.len === 2 ? 300 : 0);
     const maxLegs = c.xfer + 1, base = c.meal ? 30 : 0, wantM = (c.want || []).reduce((m, r) => m | regBit[r], 0);
     const T = isNode(to) ? nodeNo[to] : -1, tSeg = T < 0 ? stSeg[to][0] : null, sSeg = isNode(from) ? null : stSeg[from][0];
-    const vis = new Uint8Array(NN), stack = [], best = new Map(), limit = c.budget || STEP_LIMIT; let steps = 0, partial = false;
-    let tPass = false; // 到着駅を、すでに停まらずに通りぬけた(最後にもう一度着いてもよい)
-    const passMode = isNode(to) && (PASSOK.has(to) || !!c.gray) && !loop;
+    const six = !!c.gray && !c.ic && !loop && T >= 0 && adj[T].length > 2; // 6の字も出す(紙のきっぷだけ)
+    const vis = new Uint8Array(NN), stack = [], best = new Map(), bestSix = new Map(), limit = c.budget || STEP_LIMIT; let steps = 0, partial = false, tPass = false; // tPass: 到着駅を一度通ったあと(6の字)
     const endAt = nodeNames.map(() => null); // その分岐駅から到着駅へ入る最後のひと区間
     if (tSeg) { const g = G[tSeg[0]]; [[g.a, 0], [g.b, g.n]].forEach((x) => { const p = part(tSeg[0], x[1], tSeg[1]); if (p) endAt[x[0]] = { pc: [tSeg[0], x[1], tSeg[1]], p }; }); }
-    // かならず通る駅があるときは、その駅を通る道だけを残す(あとでしぼると、同じ仲間の別の道に負けて消えてしまうため)
-    const mustN = c.mustSt || [], passAll = (pcs) => { const seen = new Set(); pcs.forEach((p) => { const g = G[p[0]]; for (let i = Math.min(p[1], p[2]); i <= Math.max(p[1], p[2]); i++) seen.add(g.names[i]); }); return mustN.every((n) => seen.has(n)); };
-    // かならず乗る路線があるときは、その路線の列車が走っている区間を通る道だけを残す(同じ理由。列車の割りあては最後に確かめる)
-    const mustL = (c.mustLine || []).map((n) => svcIds.map((k, i) => (SV[k].n === n && !banned[i] ? i : -1)).filter((i) => i >= 0));
-    const hasLine = (pcs, set) => pcs.some((p) => { const g = G[p[0]]; for (let h = Math.min(p[1], p[2]); h < Math.max(p[1], p[2]); h++) if (g.hops[h].some((e) => set.includes(e[0]))) return true; return false; });
-    // 条件があると、あとで落ちる道もあるので、仲間ごとに何本か残す(折り返しの特例で通らない駅を通る、など)
-    const KK = mustL.length || noSt.size ? 4 : 1;
+    // かならず通る駅・乗る路線。道すじだけで分かるものは先に落とす(折り返しで寄る駅は、列車を決めたあとの meets で見る)
+    const mustSt = c.mustSt || [], mustN = mustSt.filter((n) => !turnSt.has(n)), passAll = (pcs) => mustN.every((n) => pcs.some((p) => { for (let i = Math.min(p[1], p[2]); i <= Math.max(p[1], p[2]); i++) if (G[p[0]].names[i] === n) return true; return false; }));
+    const mustLine = c.mustLine || [], likes = mustLine.length ? svcIds.map((k) => mustLine.includes(SV[k].n)) : null;
+    const jo = { banned, noRare: !c.rare, noThru: !!c.noThru, fast: !!c.fast, avoid: noSt.size ? noSt : null, like: likes, six }, jo0 = Object.assign({}, jo, { fast: false, max: maxLegs });
+    jo.cx = ctxOf(jo); jo0.cx = ctxOf(jo0); // jo0: 乗りかえのいちばん少ない組みかた
+    // 列車を割りあてて、条件に合うかを確かめる
+    function meets(pcs) { let q = judge(from, to, pcs, jo0); if (q.ng || trains(q).length > maxLegs) return false;
+      if (c.fast) q = judge(from, to, pcs, jo); // 速い列車を優先するときは、速くするための乗換は回数に数えない(乗換の少ない組みかたで、回数だけ先に見る)
+      const tr = trains(q);
+      if (tr.reduce((a, x) => a + x.mins, 0) + (tr.length - 1) * c.xmin + base > c.win) return false;
+      if (mustLine.some((n) => !tr.some((x) => SV[svcIds[x.v]].n === n))) return false;
+      return !mustSt.length || (() => { const p = passedOf(q); return mustSt.every((n) => p.includes(n)); })(); }
     function record(km, mins, legs, sc, reg, k0, k1, endPc) {
       if (km < minKm || km > maxKm || (reg & wantM) !== wantM || mins + (legs - 1) * c.xmin + base > c.win) return;
-      const pcs = endPc ? stack.concat([endPc]) : stack;
-      if (mustN.length && !passAll(pcs)) return; // かならず通る駅を通らない
-      if (mustL.length && mustL.some((set) => !hasLine(pcs, set))) return; // かならず乗る路線の区間を通らない
-      const key = k1 * 67108864 + k0, b = best.get(key);
-      if (b && b.length >= KK && sc <= b[b.length - 1].sc) return;
-      const it = { sc, km, pcs: endPc ? pcs : pcs.slice() };
-      if (!b) { best.set(key, [it]); return; }
-      let i = b.length; while (i > 0 && b[i - 1].sc < sc) i--; b.splice(i, 0, it); if (b.length > KK) b.pop();
+      const key = k1 * 67108864 + k0, map = tPass ? bestSix : best, b = map.get(key); if (b && sc <= b.sc) return;
+      const pcs = endPc ? stack.concat([endPc]) : stack.slice(); if (mustN.length && !passAll(pcs)) return;
+      steps += 20; if (meets(pcs)) map.set(key, { sc, km, pcs });
     }
+    // まだ到着駅まで行けるか(通った駅を除いてたどる)。行けない枝は、そこで切る
+    const goal = new Uint8Array(NN), rv = new Int32Array(NN), rq = new Int32Array(NN); let rvGen = 0; if (T >= 0) goal[T] = 1; endAt.forEach((e, i) => { if (e) goal[i] = 1; });
+    const ways = nodeNames.map((_, x) => adj[x].filter((e) => full[e[0]] && !(sSeg && e[0] === sSeg[0]) && !(tSeg && e[0] === tSeg[0])));
+    function reach(x) { if (goal[x]) return true; rvGen++; let h = 0, t = 0; rq[t++] = x; rv[x] = rvGen;
+      while (h < t) { const l = ways[rq[h++]]; for (let i = 0; i < l.length; i++) { const y = l[i][2]; if (rv[y] === rvGen) continue; if (goal[y] && (T >= 0 || !vis[y])) return true; if (vis[y]) continue; rv[y] = rvGen; rq[t++] = y; } }
+      return false; }
     // x:いまいる分岐駅 km:ここまでの距離 mins:最短の分 legs:列車の本数の下限 m0,m1:いまの列車でありうる系統 sc:点数 reg:方面 k0,k1:仲間分けのしるし
     function dfs(x, km, mins, legs, m0, m1, sc, reg, k0, k1) {
       if (steps > limit) { partial = true; return; }
       const en = endAt[x];
       if (en && !(sSeg && sSeg[0] === tSeg[0] && stack.length === 1)) { const p = en.p; let l = legs; if (!(m0 & p.m0) && !(m1 & p.m1)) l++; if (l <= maxLegs) record(km + p.km, mins + p.mins, l, sc + p.sc, reg | p.reg, k0, k1, en.pc); }
-      for (const e of adj[x]) { steps++; const s = e[0], y = e[2], p = full[s];
-        if (!p || (sSeg && s === sSeg[0]) || (tSeg && s === tSeg[0])) continue;
+      if (!reach(x)) return;
+      for (const e of ways[x]) { steps++; const s = e[0], y = e[2], p = full[s];
         const fin = y === T; if (vis[y] && !(fin && loop && stack.length >= 2) && !(fin && tPass)) continue;
-        if (x === T && passMode && !c.gray && !thruSkip(stack[stack.length - 1][0], s, to)) continue; // 到着駅を通りぬけるときは、停まらない列車で
         const nk = km + p.km; if (nk > maxKm) continue;
         let l = legs, a0 = m0 & p.m0, a1 = m1 & p.m1; if (!a0 && !a1) { l++; a0 = p.m0; a1 = p.m1; } if (l > maxLegs) continue;
         const nm = mins + p.mins; if (nm + (l - 1) * c.xmin + base > c.win) continue;
         const ci = cls[s], c0 = ci >= 0 && ci < 26 ? k0 | (1 << ci) : k0, c1 = ci >= 26 ? k1 | (1 << (ci - 26)) : k1;
         stack.push([s, e[1] > 0 ? 0 : G[s].n, e[1] > 0 ? G[s].n : 0]);
         if (fin) { record(nk, nm, l, sc + p.sc, reg | p.reg, c0, c1, null);
-          if (passMode && !vis[y] && !tPass) { vis[y] = 1; tPass = true; dfs(y, nk, nm, l, a0, a1, sc + p.sc, reg | p.reg, c0, c1); tPass = false; vis[y] = 0; } } // 到着駅を停まらずに通りぬけて、先へ進む道
+          if (six && !vis[y] && !tPass) { vis[y] = 1; tPass = true; dfs(y, nk, nm, l, a0, a1, sc + p.sc, reg | p.reg, c0, c1); tPass = false; vis[y] = 0; } } // 到着駅を通りぬけて、先へ進む道(6の字)
         else { vis[y] = 1; dfs(y, nk, nm, l, a0, a1, sc + p.sc, reg | p.reg, c0, c1); vis[y] = 0; }
         stack.pop(); }
     }
-    (c.noSt || []).forEach((n) => { if (isNode(n) && n !== from && n !== to) vis[nodeNo[n]] = 1; });
-    if (sSeg) { const g = G[sSeg[0]]; [[g.a, 0], [g.b, g.n]].forEach((x) => { const p = part(sSeg[0], sSeg[1], x[1]); if (!p || vis[x[0]]) return;
-        if (tSeg && tSeg[0] === sSeg[0] && (x[1] === 0) === (tSeg[1] < sSeg[1])) return; // 到着駅を通りすぎる向き
-        vis[x[0]] = 1; stack.push([sSeg[0], sSeg[1], x[1]]); dfs(x[0], p.km, p.mins, 1, p.m0, p.m1, p.sc, p.reg, 0, 0); stack.pop(); vis[x[0]] = 0; }); }
+    noSt.forEach((n) => { if (isNode(n)) vis[nodeNo[n]] = 1; });
+    // 出発駅が辺の途中のとき: 辺の両端へ出る。到着駅も同じ辺にあるときは、到着駅を通りすぎない向きだけ
+    const firstWays = !sSeg ? [] : [[G[sSeg[0]].a, 0], [G[sSeg[0]].b, G[sSeg[0]].n]].filter((x) => !(tSeg && tSeg[0] === sSeg[0] && (x[1] === 0) === (tSeg[1] < sSeg[1])));
+    if (sSeg) firstWays.forEach((x) => { const p = part(sSeg[0], sSeg[1], x[1]); if (!p || vis[x[0]]) return;
+      vis[x[0]] = 1; stack.push([sSeg[0], sSeg[1], x[1]]);
+      if (x[0] === T) record(p.km, p.mins, 1, p.sc, p.reg, 0, 0, null);
+      if (x[0] !== T || six) { tPass = x[0] === T; dfs(x[0], p.km, p.mins, 1, p.m0, p.m1, p.sc, p.reg, 0, 0); tPass = false; }
+      stack.pop(); vis[x[0]] = 0; });
     else { vis[nodeNo[from]] = 1; dfs(nodeNo[from], 0, 0, 0, 0, 0, 0, 0, 0, 0); }
-    if (c.mk) return searchMk(); // 末期モード: ふつうの大回りに、線路だけを見たルートを足す
+    if (c.mk) searchMk(); // 末期モード: ふつうの大回りに、線路だけを見たルートを足す
     return pickRoutes();
     /* 末期モード: 駅は何回通ってもよく、同じ線路(辺×線路の組)を2回通らない道をたどる。到着駅も途中で通ってよい */
     function searchMk() {
@@ -354,25 +390,17 @@ function create(D) {
             if (tSeg && tSeg[0] === sSeg[0] && (x[1] === 0) === (tSeg[1] < sSeg[1])) return;
             stack.push([sSeg[0], sSeg[1], x[1], k]); dfsT(x[0], p.km, p.mins, 1, p.m0, p.m1, p.sc, p.reg, 0, 0); stack.pop(); })); }
         else dfsT(nodeNo[from], 0, 0, 0, 0, 0, 0, 0, 0, 0); }
-      return pickRoutes();
     }
+    // 点数の高い順に、似ていないものを選ぶ
     function pickRoutes() {
-    // 点数の高い順に、列車を割りあてて確かめ、似ていないものを選ぶ
-    const byScore = (a, b) => b.sc - a.sc, groups = Array.from(best.values()); // 仲間ごとの1番を先に、2番手以下はそのあとに試す
-    const cand = groups.map((b) => b[0]).sort(byScore).concat(groups.flatMap((b) => b.slice(1)).sort(byScore)), out = [], want = c.len === 3 ? 1 : (c.keep || KEEP), dupAt = c.keep > KEEP ? 0.9 : 0.72;
-    let tried = 0;
-    for (const cd of cand) { if (out.length >= want || tried++ > (c.keep > KEEP ? 2500 : 600)) break;
-      let r = buildRoute(from, to, cd.pcs, { banned, noRare: !c.rare, fast: c.fast, gray: !!c.gray, noThru: !!c.noThru }); if (!r) continue;
-      if (!c.fast && r.legs.length - 1 > c.xfer) continue; // 速い列車を優先するときは、速くするための乗換は回数に数えない(乗換の少ない組みかたで判定)
-      if (c.fast) { const r0 = buildRoute(from, to, cd.pcs, { banned, noRare: !c.rare, gray: !!c.gray, noThru: !!c.noThru }); if (!r0 || r0.legs.length - 1 > c.xfer) continue; }
-      if (r.legs.reduce((a, l) => a + l[2], 0) + (r.legs.length - 1) * c.xmin + base > c.win) continue;
-      if ((c.mustLine || []).some((n) => !r.lines.includes(n)) || (c.mustSt || []).some((n) => !r.passed.includes(n))) continue;
-      if (r.passed.some((n) => noSt.has(n) && n !== from && n !== to)) continue; // 折り返しの特例・みなしで通る駅も、通らない駅に入っていないか
-      const ks = new Set(r.hopKeys); let dup = false;
-      for (const q of out) { let sh = 0; q.hopKeys.forEach((k, i) => { if (ks.has(k)) sh += q.hopKm[i]; }); if (sh / Math.min(q.km, r.km) > dupAt) { dup = true; break; } }
-      if (!dup) out.push(r); }
-    out.sort((a, b) => b.km - a.km);
-    return { routes: out, partial };
+      const want = c.len === 3 ? 1 : (c.keep || KEEP), dupAt = c.keep > KEEP ? 0.9 : 0.72;
+      const take = (map) => { const out = []; let tried = 0;
+        for (const cd of Array.from(map.values()).sort((a, b) => b.sc - a.sc)) { if (out.length >= want || tried++ > (c.keep > KEEP ? 2500 : 600)) break;
+          const r = buildRoute(from, to, cd.pcs, Object.assign({ gray: six }, jo)), ks = new Set(r.hopKeys);
+          if (!out.some((q) => { let sh = 0; q.hopKeys.forEach((k, i) => { if (ks.has(k)) sh += q.hopKm[i]; }); return sh / Math.min(q.km, r.km) > dupAt; })) out.push(r); }
+        return out; };
+      const ok = take(best), gy = take(bestSix), ng = Math.min(gy.length, Math.max(want - ok.length, Math.ceil(want / 2))); // グレーは半分まで。正規のルートが足りないときは、その分もグレーで埋める
+      return { routes: ok.slice(0, Math.max(want - ng, want === 1 ? 1 : 0)).concat(gy.slice(0, ng)).sort((a, b) => b.km - a.km), partial };
     }
   }
 
@@ -431,37 +459,28 @@ function create(D) {
 
   /* ===== 自分でルートを作る =====
      from から pcs(これまでにつないだ区間)の続きとして、次に行ける分岐駅(cands)と、降りられる駅(ends)を返す。
-     cands は ok=false のとき why に理由。ルールの判定は buildRoute(同じ駅・69条・折り返し・乗れる列車)にまかせる */
+     cands は ok=false のとき why に理由。ends の gray は 6の字、loop は一周(どちらも紙のきっぷだけ)。きまりの判定は judge() にまかせる */
   const svcNamesOf = (s) => { const out = []; G[s].hops.forEach((h) => h.forEach((e) => { const n = SV[svcIds[e[0]]].n; if (!out.includes(n)) out.push(n); })); return out; };
   const pcPath = (pc) => { const g = G[pc[0]], lo = Math.min(pc[1], pc[2]), hi = Math.max(pc[1], pc[2]); return pathD(g.names.slice(lo, hi + 1)); }; // 区間の線
   function steps(from, pcs, ic) {
     if (!ST[from]) return null;
     pcs = pcs || [];
     const last = pcs[pcs.length - 1], at = last ? G[last[0]].names[last[2]] : from;
-    const cur = pcs.length ? buildRoute(from, at, pcs) : null;
+    const cur = pcs.length ? buildRoute(from, at, pcs, { open: true, gray: true }) : null; // open: まだ途中なので、いまの駅に停まらない列車でもよい
     if (pcs.length && !cur) return null;
-    const seen = new Set(cur ? cur.passed : [from]);
+    const cands = [], ends = [], shut = !!cur && (cur.gray || cur.loop); // shut: 6の字・一周は、そこで終わり
+    const end = (p2, n) => { if (ic && n === from) return; const t = ticket(from, n, !!ic), r = t && t.fare != null ? buildRoute(from, n, p2, { gray: !ic }) : null;
+      if (r && r.km > t.km + 0.05) ends.push({ pcs: p2, n, fare: t.fare, km: r.km, gray: r.gray, loop: r.loop }); }; // いちばん短い道のりと同じなら大回りではないので出さない
+    if (cur) { end(pcs.slice(), at); if (ends.length) ends[0].here = true; }
     let opts;
-    if (!pcs.length && !isNode(from)) { const sj = stSeg[from][0]; opts = [[sj[0], sj[1], 0], [sj[0], sj[1], G[sj[0]].n]].filter((o) => o[1] !== o[2]); }
-    else opts = adj[nodeNo[at]].map((e) => [e[0], e[1] > 0 ? 0 : G[e[0]].n, e[1] > 0 ? G[e[0]].n : 0]).filter((o) => !last || o[0] !== last[0]);
-    const cands = [], ends = [];
-    const tk = (n) => { const t = ticket(from, n, !!ic); return t && t.fare != null ? t : null; };
-    const push = (e, t) => { if (e.km > t.km + 0.05) ends.push(e); }; // いちばん短い道のりと同じなら大回りではないので出さない
-    if (cur && at !== from) { const t = tk(at); if (t) push({ pcs: pcs.slice(), n: at, fare: t.fare, km: cur.km, here: true }, t); }
-    for (const o of opts) {
-      const g = G[o[0]], d = o[2] > o[1] ? 1 : -1, to = g.names[o[2]];
-      let dup = null;
-      for (let i = o[1] + d; ; i += d) { const nm = g.names[i];
-        if (seen.has(nm) && !(nm === to && PASSOK.has(nm))) { dup = nm; break; }
-        if (nm !== to) { const t = tk(nm); if (t) { const p2 = pcs.concat([[o[0], o[1], i]]), r2 = buildRoute(from, nm, p2); if (r2) push({ pcs: p2, n: nm, fare: t.fare, km: r2.km }, t); } }
-        if (i === o[2]) break; }
-      const pc = [o[0], o[1], o[2]], km = f1(Math.abs(g.kms[o[2]] - g.kms[o[1]])), lines = svcNamesOf(o[0]);
-      if (dup) { cands.push({ pc, to, km, lines, line: g.line, ok: false, why: dup + 'をもう通っている' }); continue; }
-      const r2 = buildRoute(from, to, pcs.concat([pc]));
-      if (!r2) { cands.push({ pc, to, km, lines, line: g.line, ok: false, why: '乗り継げる列車がないか、決まりに合わない(69条・折り返しなど)' }); continue; }
-      cands.push({ pc, to, km, lines, line: g.line, ok: true });
-      const t = tk(to); if (t) push({ pcs: pcs.concat([pc]), n: to, fare: t.fare, km: r2.km }, t);
-    }
+    if (!pcs.length && !isNode(from)) { const sj = stSeg[from][0]; opts = [[sj[0], sj[1], 0], [sj[0], sj[1], G[sj[0]].n]]; }
+    else opts = adj[nodeNo[at]] ? adj[nodeNo[at]].map((e) => [e[0], e[1] > 0 ? 0 : G[e[0]].n, e[1] > 0 ? G[e[0]].n : 0]).filter((o) => !last || o[0] !== last[0]) : [];
+    if (shut) opts = [];
+    for (const pc of opts) { const g = G[pc[0]], d = pc[2] > pc[1] ? 1 : -1, to = g.names[pc[2]], q = judge(from, to, pcs.concat([pc]), { open: true });
+      const c = { pc, to, km: f1(Math.abs(g.kms[pc[2]] - g.kms[pc[1]])), lines: svcNamesOf(pc[0]), line: g.line, ok: !q.ng };
+      if (q.ng) c.why = q.ng !== 'dup' ? q.at + 'で乗りつげる列車がない' : q.at + 'をもう通っている' + (judge(from, to, pcs.concat([pc]), { six: true }).ng ? '' : '（ここで降りると6の字。' + (ic ? '紙のきっぷのときだけ選べる）' : '下の「ここで終われる」から選べる）'));
+      cands.push(c);
+      for (let i = pc[1] + d; ; i += d) { end(pcs.concat([[pc[0], pc[1], i]]), g.names[i]); if (i === pc[2] || (cur && cur.hopSt.includes(g.names[i]))) break; } }
     cands.sort((a, b) => b.ok - a.ok || b.km - a.km);
     return { at, route: cur, cands, ends };
   }
@@ -506,10 +525,9 @@ function create(D) {
   }
   function nearest(lat, lng, k) { return Object.keys(ST).map((n) => [n, Math.hypot((ST[n][1] - lat) * KY, (ST[n][2] - lng) * KX)]).sort((a, b) => a[1] - b[1]).slice(0, k).map((x) => ({ n: x[0], km: f1(x[1]) })); }
   const seenLine = new Set(), lineOpts = []; svcIds.forEach((k) => { if (!seenLine.has(SV[k].n)) { seenLine.add(SV[k].n); lineOpts.push({ n: SV[k].n, c: SV[k].c }); } });
-  const stations = Object.keys(ST).map((n) => ({ n, y: ST[n][0] }));
-  return { data: D, stations, nodes: nodeNames.slice(), lineOpts, netPath, xy, ll: (n) => (ST[n] ? [ST[n][1], ST[n][2]] : null), has: (n) => !!ST[n], isNode, isLoopStation,
+  return { data: D, rules: RULES.LIST, stations, nodes: nodeNames.slice(), lineOpts, netPath, xy, ll: (n) => (ST[n] ? [ST[n][1], ST[n][2]] : null), has: (n) => !!ST[n], isNode, isLoopStation,
     ticket, dests, search, find, plain, keiyu, steps, pcPath, rideMins, spanMins, routeById, buildRoute, overlap, nearest, coverage, greenFee, hasGreen, expFee, expOptions, piecesOf };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { create };
-else root.OOMAWARI = create(root.OOMAWARI_DATA);
+if (typeof module !== 'undefined' && module.exports) module.exports = { create: (D, R) => create(D, R || require('./rules.js')) };
+else root.OOMAWARI = create(root.OOMAWARI_DATA, root.OOMAWARI_RULES);
 })(typeof self !== 'undefined' ? self : this);

@@ -447,8 +447,9 @@ button{font-family:inherit;cursor:pointer}
 </sc-if>
 </div>
 </template>
-<script src="data.js?v=1.39.0"></script>
-<script src="engine.js?v=1.40.0"></script>
+<script src="data.js?v=2.1.0"></script>
+<script src="rules.js?v=2.1.0"></script>
+<script src="engine.js?v=2.1.0"></script>
 <script>
 'use strict';
 /* ===== ひな形を画面にする小さなしくみ ===== */
@@ -659,7 +660,7 @@ class Component extends DCLogic {
     // 探す条件(アプリと同じ形)。時刻は「出発」ならその時刻から、「到着」ならその時刻まで
     const tSel = s.hour * 60 + s.min, aS = hmOf(APPC.start), aE = hmOf(APPC.end);
     const adjOn = s.adjKey === s.from + '>' + s.to; // 手直しは、いまの出発駅・到着駅のあいだだけ有効
-    const kc = s.mode === 'oo' && s.from && s.to ? Object.assign({}, APPC, { from: s.from, to: s.to, ic: true, want: s.dirc ? [REGS[s.dirc - 1]] : [], avoid: [], len: s.len, gray: !!s.gray, keep: 16, noLine: adjOn ? s.noL : [], noSt: adjOn ? s.noS : [], xfer: Math.max(12, APPC.xfer || 0),
+    const kc = s.mode === 'oo' && s.from && s.to ? Object.assign({}, APPC, { from: s.from, to: s.to, ic: !s.gray && s.from !== s.to, want: s.dirc ? [REGS[s.dirc - 1]] : [], avoid: [], len: s.len, gray: !!s.gray, keep: 16, noLine: adjOn ? s.noL : [], noSt: adjOn ? s.noS : [], xfer: Math.max(12, APPC.xfer || 0),
       start: s.tmode === 'dep' ? hmTxt(tSel) : hmTxt(aS < tSel ? aS : Math.max(5 * 60, tSel - 13 * 60)), end: s.tmode === 'dep' ? hmTxt(aE > tSel ? aE : Math.min(23 * 60 + 59, tSel + 13 * 60)) : hmTxt(tSel) }) : null;
     const savedL = s.mode === 'saved' ? load('oomawari.saved', []).map((x) => { const r = E.routeById(x.id); return r ? Object.assign(ooCard(r, APPC), { date: x.date }) : null; }).filter(Boolean) : [];
     const found = kc && s.step >= 3 ? kSearch(kc) : [];
@@ -687,7 +688,7 @@ class Component extends DCLogic {
     // express options
     const dirs = s.ret === 'one' ? ['go'] : (isN || s.rdir === 'both' ? ['go', 'back'] : [s.rdir]);
     const expOpts = [];
-    const legKm = (li) => rr && rr.r ? Math.abs(rr.r.stops[li + 1][1] - rr.r.stops[li][1]) : 0;
+    const legKm = (li) => rr && rr.r ? rr.r.legs[li][5].km : 0;
     // えらぶ単位: 特急は列車ごと。グリーン車は、改札を出ずに続けて乗るグリーン車をひとまとめ(保土ケ谷〜東京〜千葉は1枚)。
     // 中央線快速のグリーン車はほかの線と通しにできないので分ける
     // 特急: 乗る駅と降りる駅がどちらも停車駅の区間(列車ごと)。グリーン車は、改札を出ずに続けて乗るグリーン車をひとまとめ(保土ケ谷〜東京〜千葉は1枚)。
@@ -695,7 +696,7 @@ class Component extends DCLogic {
     const units = [];
     if (rr && isGr) rr.gr.slice().sort((x, y) => x - y).forEach((li) => {
       const u = units[units.length - 1], cu = (k) => rr.ln[k] === '中央線快速';
-      if (u && u[1] === li - 1 && !cu(li) && !cu(u[1])) u[1] = li; else units.push([li, li]); });
+      if (u && u[1] === li - 1 && !cu(li) && !cu(u[1]) && !rr.r.stops[li][2]) u[1] = li; else units.push([li, li]); });
     const exSecs = rr && rr.r && s.buy === 'exp' ? E.expOptions(rr.r) : []; // 特急の区間
     const secLegs = (e) => { const sh = rr.r.stopHop, o = []; for (let k = 0; k < sh.length - 1; k++) if (sh[k] < e.j && sh[k + 1] > e.i) o.push(k); return o; };
     if (rr) dirs.forEach((d) => {
@@ -740,8 +741,8 @@ class Component extends DCLogic {
       return out;
     };
     const cards = list.map((r, i) => ({ ...r, no: String(i + 1), rows: tl(r, false), ring: i === 0 ? RING : NORING, hasMap: !r.normal,
-      headL: r.normal ? '所要時間' : '距離', headV: r.normal ? r.time : r.km + 'km', headR: r.normal ? '経由：' + r.keiyu : (r.r && r.r.gray ? 'グレー(6の字)　' : '') + '時間のめやす：' + r.time,
-      tag: s.mode !== 'saved' && !isN && found.length > 2 ? (rp * 2 + i + 1) + '件目' : s.mode === 'saved' ? (r.date ? r.date.replace(/^\d+-0?(\d+)-0?(\d+)$/, '$1月$2日') + 'に乗った' : 'まだ乗っていない') : '', fareTxt: (() => { const t = E.ticket(r.from, r.to, false); return t && t.fare != null ? yen(t.fare) + '円' : '－－－'; })(), fareIc: (() => { if (r.from === r.to) return ''; const t = E.ticket(r.from, r.to, true); return t && t.fare != null ? 'IC ' + yen(t.fare) + '円' : ''; })(),
+      headL: r.normal ? '所要時間' : '距離', headV: r.normal ? r.time : r.km + 'km', headR: r.normal ? '経由：' + r.keiyu : (r.r && r.r.gray ? 'グレー(6の字・きっぷだけ)　' : '') + '時間のめやす：' + r.time,
+      tag: s.mode !== 'saved' && !isN && found.length > 2 ? (rp * 2 + i + 1) + '件目' : s.mode === 'saved' ? (r.date ? r.date.replace(/^\d+-0?(\d+)-0?(\d+)$/, '$1月$2日') + 'に乗った' : 'まだ乗っていない') : '', fareTxt: (() => { const t = E.ticket(r.from, r.to, false); return t && t.fare != null ? yen(t.fare) + '円' : '－－－'; })(), fareIc: (() => { if (r.from === r.to || (r.r && r.r.gray)) return ''; const t = E.ticket(r.from, r.to, true); return t && t.fare != null ? 'IC ' + yen(t.fare) + '円' : ''; })(),
       pick: () => set(hasOpt(list[i]) ? { route: i, exp: {}, step: 4, modal: null } : { route: i, exp: {}, buy: 'only', step: 6, retOpen: false, modal: null }),
       detail: () => set({ detail: i, modal: 'detail' }) }));
     const dr = list[s.detail] || list[0];
@@ -794,8 +795,8 @@ class Component extends DCLogic {
     const confV = isN ? conf.slice(0, 3).concat(buyEx ? [conf[5]] : []) : conf;
     // ふつうの経路: 1本の経路と、特急・グリーン車を使う経路を、それぞれ別の経路として並べる(実機の経路選択と同じ)
     const legsOf = (r, e) => { const sh = r.r.stopHop, o = []; for (let k = 0; k < sh.length - 1; k++) if (sh[k] < e.j && sh[k + 1] > e.i) o.push(k); return o; };
-    const grUnitsOf = (r) => { const u = []; r.gr.slice().sort((x, y) => x - y).forEach((li) => { const w = u[u.length - 1], cu = (k) => r.ln[k] === '中央線快速'; if (w && w[1] === li - 1 && !cu(li) && !cu(w[1])) w[1] = li; else u.push([li, li]); }); return u; };
-    const kmOf = (r, l0, l1) => { let k = 0; for (let i = l0; i <= l1; i++) k += Math.abs(r.r.stops[i + 1][1] - r.r.stops[i][1]); return Math.round(k * 10) / 10; };
+    const grUnitsOf = (r) => { const u = []; r.gr.slice().sort((x, y) => x - y).forEach((li) => { const w = u[u.length - 1], cu = (k) => r.ln[k] === '中央線快速'; if (w && w[1] === li - 1 && !cu(li) && !cu(w[1]) && !r.r.stops[li][2]) w[1] = li; else u.push([li, li]); }); return u; };
+    const kmOf = (r, l0, l1) => { let k = 0; for (let i = l0; i <= l1; i++) k += r.r.legs[i][5].km; return Math.round(k * 10) / 10; };
     const nVar = [];
     if (isN && list[0]) { const b = list[0];
       nVar.push({ buy: 'only', exp: {}, tag: '', tagC: '', fee: 0, mark: () => null });
