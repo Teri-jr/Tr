@@ -7,6 +7,7 @@
 const path = require('path');
 const D = require(path.join(__dirname, '..', 'data.js'));
 const E = require(path.join(__dirname, '..', 'engine.js')).create(D);
+const R = require(path.join(__dirname, '..', 'rules.js'));
 const QUICK = !!process.env.QUICK, PART = process.env.PART || '123', SH = (process.env.SHARD || '0/1').split('/').map(Number), mine = (k) => k % SH[1] === SH[0]; // PART・SHARD: 分けて同時に回すとき(例 PART=2 SHARD=0/4)
 let pass = 0, fail = 0; const log = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; if (log.length < 60) log.push('NG ' + m); } };
@@ -80,8 +81,15 @@ if (PART.includes('1')) {
   /* ---- 別の道として数える線(69条は運賃の計算の決まり) ---- */
   good('大崎 品川 西大井 武蔵小杉', '', null); good('大口 橋本 八王子 立川 府中本町 武蔵小杉 新川崎 鶴見 川崎 品川', '鶴見〜横浜/2');
   good('大井町 川崎 尻手 武蔵小杉 西大井', '', null, '大井町まわりと西大井まわりは別の道'); good('蕨 南浦和 武蔵浦和 赤羽', '', null, '埼京線と京浜東北線は別の道');
-  // 相模線・鶴見線は幹線。地方交通線の表(旅規の別表第1号)に入っていない
-  ok(D.segs.filter((s) => !s.trunk).every((s) => ['八高線', '東金線'].includes(s.line)), '地方交通線は八高線と東金線だけ');
+  // 地方交通線は、旅規の別表第1号にある線だけ。相模線・鶴見線・五日市線などは幹線
+  { const L = ['日光線', '烏山線', '水郡線', '大糸線', '小海線', '八高線', '吾妻線', '鹿島線', '久留里線', '東金線']; ok(D.segs.every((s) => !!s.trunk === !L.includes(s.line)), '地方交通線の区分 ' + D.segs.filter((s) => !!s.trunk === L.includes(s.line)).map((s) => s.line)); L.forEach((n) => ok(D.segs.some((s) => s.line === n), n + 'が無い')); }
+  // 新前橋〜高崎・塩尻〜松本(160条の4): いまの普通列車はどれも停まるので、乗りかえるだけ。通過する列車があるときだけ折り返せる
+  good('群馬総社 新前橋 前橋', '', null, '新前橋で乗りかえる'); good('みどり湖 塩尻 小野', '', null, '塩尻で乗りかえる');
+  { const D2 = JSON.parse(JSON.stringify(D)), at = (n) => { D2.segs.forEach((s) => { const k = s.st.findIndex((x) => x[0] === n); if (k >= 0) s.svc.forEach((v) => { if (v[2] <= k && k <= v[3]) { const q = D2.svc[v[0]]; if (!(q.skip = q.skip || []).includes(n)) q.skip.push(n); } }); }); }; { const s = D2.segs.find((x) => x.id === 'shinonoi1'); ['chuo_t2', 'chuo_f'].forEach((k) => { if (!s.svc.some((v) => v[0] === k)) s.svc.push([k, 1, 0, s.st.length - 1]); }); } at('新前橋'); at('塩尻'); // 全部の列車が通過することにしてみる
+    const E2 = require(path.join(__dirname, '..', 'engine.js')).create(D2), g2 = (text) => { const p = pcsOf(text), r = E2.buildRoute(p.from, p.to, p.pcs); return r ? r.turns.map((x) => x.at + '〜' + x.to).join() : null; };
+    ok(/^新前橋〜/.test(g2('群馬総社 新前橋 前橋')), '新前橋を通過する列車なら、高崎方面で折り返せる ' + g2('群馬総社 新前橋 前橋')); ok(/^塩尻〜/.test(g2('みどり湖 塩尻 小野')), '塩尻を通過する列車なら、松本方面で折り返せる ' + g2('みどり湖 塩尻 小野')); ok(g2('井野 新前橋 前橋') !== null && !/〜/.test(g2('井野 新前橋 前橋')), '高崎方面から前橋方面へは、折り返しではない'); }
+  // 宝積寺〜宇都宮は、近郊区間の選択乗車では使えない(160条の4 2項に無い)
+  ok(!R.TURNS.some((x) => x.at === '宝積寺' || (x.go || []).includes('宇都宮')), '宝積寺〜宇都宮の特例は使わない');
   // 一周・ICカード
   ok(!!build('神田 御茶ノ水 秋葉原 神田') && build('神田 御茶ノ水 秋葉原 神田').loop, '神田の一周');
   { const c = { start: '05:00', end: '23:00', want: [], avoid: [], len: 1, xfer: 10, xmin: 10, meal: false, rare: true, mustLine: [], noLine: [], mustSt: [], noSt: [], prev: 0 };
@@ -89,13 +97,14 @@ if (PART.includes('1')) {
     const g = E.find(Object.assign({ from: '横浜', to: '東神奈川', ic: false, gray: true }, c), []).routes; ok(g.some((r) => r.gray) && g.some((r) => !r.gray), '紙のきっぷ・グレーありなら、両方出す');
     ok(E.find(Object.assign({ from: '横浜', to: '東神奈川', ic: false }, c), []).routes.every((r) => !r.gray), 'グレーのスイッチを入れないと6の字を出さない');
     [true, false].forEach((ic) => ok(E.find(Object.assign({ from: '横浜', to: '東神奈川', ic }, c), []).routes.some((r) => r.pass), '東神奈川を通りすぎて戻る道が、ふつうに出る ic=' + ic));
-    { const p = pcsOf('横浜 東神奈川 鶴見 川崎 尻手 武蔵小杉 府中本町 立川 八王子 橋本 東神奈川'), last = p.pcs[p.pcs.length - 1], s = E.steps('横浜', p.pcs.slice(0, -1), true); ok(s.ends.some((e) => e.n === '東神奈川' && e.pass && !e.gray), '自分で引く: Suicaでも東神奈川で終われる'); ok(s.cands.some((x) => x.to === '東神奈川' && !x.ok && /ここで終われる/.test(x.why)), '自分で引く: 東神奈川から先へは引けない'); ok(!E.steps('横浜', p.pcs, true).cands.length && last, '自分で引く: 着いたら終わり'); }
+    { const p = pcsOf('横浜 東神奈川 鶴見 川崎 尻手 武蔵小杉 府中本町 立川 八王子 橋本 東神奈川'), last = p.pcs[p.pcs.length - 1], s = E.steps('横浜', p.pcs.slice(0, -1), true); ok(s.ends.some((e) => e.n === '東神奈川' && e.pass && !e.gray), '自分で引く: Suicaでも東神奈川で終われる'); ok(s.cands.some((x) => x.to === '東神奈川' && !x.ok && /降りるだけならできる/.test(x.why)), '自分で引く: 東神奈川から先へは引けない'); ok(!E.steps('横浜', p.pcs, true).cands.length && last, '自分で引く: 着いたら終わり'); }
     ok(!E.find(Object.assign({ from: '神田', to: '神田', ic: true }, c), []).routes.length && E.find(Object.assign({ from: '神田', to: '神田', ic: false }, c), []).routes.length, '一周は紙のきっぷだけ'); }
 }
 
 /* ---- 別の書きかたの判定。駅の並び P と、使える系統(ban を除く)から、乗りつげるかを駅×系統の状態でしらべる ----
    特例は [分岐駅, 折り返せる駅の並び, 片側のとなり駅, もう片側のとなり駅, 条文]。となり駅の '' は「そこが出発駅・到着駅」、'駅!' は「その駅で終わり」 */
 const SECT = [
+  ['新前橋', '井野 高崎問屋町 高崎', '群馬総社', '前橋', 4], ['塩尻', '広丘 村井 平田 南松本 松本', 'みどり湖', '小野', 4],
   ['神田', '東京', '秋葉原', '御茶ノ水', 4], ['代々木', '新宿', '原宿', '千駄ケ谷', 4], ['倉賀野', '高崎', '新町', '北藤岡', 4], ['東神奈川', '横浜', '新子安', '大口', 4],
   ['日暮里', '鶯谷 上野 御徒町 秋葉原 神田 東京', '西日暮里 尾久', '三河島', 2], ['日暮里', '鶯谷 上野', '尾久!', '- 西日暮里 三河島', 2], ['鶯谷', '上野', '日暮里+尾久!', '-', 2],
   ['品川', '大崎', '西大井', '- 高輪ゲートウェイ', 2],

@@ -390,6 +390,8 @@ const tkOf = (from, to) => { const t = E.ticket(from, to, cond.ic); return t && 
 // 保存してあった条件が、いまの路線データで使えないときは直す
 function fixCond() {
   if (!E.has(cond.from)) cond.from = DEF.from;
+  if (cond.ic && (E.noIc(cond.from) || E.noIc(cond.to))) cond.ic = false; // Suica で乗り降りできない駅は紙のきっぷ
+  { const L = new Set(E.lineOpts.map((l) => l.n)), rn = { '武蔵野線（東京行）': '武蔵野線', '武蔵野線（南船橋行）': '武蔵野線' }; ['mustLine', 'noLine'].forEach((k) => { cond[k] = [...new Set(cond[k].map((n) => rn[n] || n))].filter((n) => L.has(n)); }); ['mustSt', 'noSt'].forEach((k) => { cond[k] = cond[k].filter(E.has); }); }
   if (!E.has(cond.to) || !tkOf(cond.from, cond.to)) { const d = E.dests(cond.from, cond.ic)[0]; cond.to = d ? d.n : cond.from; }
 }
 fixCond();
@@ -533,25 +535,25 @@ function rmapHtml(r, wide, img) {
 }
 function itinHtml(r) {
   const last = r.stops.length - 1;
-  let h = '<div class="it-h"><span>km</span><span></span><span><span>駅・列車</span><span>乗っている時間・本数の目安</span></span></div>';
+  let h = '<div class="it-h"><span>km</span><span></span><span><span>駅・列車</span><span>乗っている時間・本数</span></span></div>';
   r.stops.forEach((s, i) => {
     const up = i > 0 ? `<i class="u" style="background:${r.legs[i - 1][3]}"></i>` : '', dn = i < last ? `<i class="d" style="background:${r.legs[i][3]}"></i>` : '';
     h += `<div class="it-r"><div class="it-km">${i ? s[1] : 0}</div><div class="it-rail">${up}${dn}<b${i === 0 ? ' class="s"' : i === last ? ' class="g"' : ''}></b></div><div class="it-st"><strong${i === 0 || i === last ? ' class="e"' : ''}>${esc(s[0])}</strong>${i === 0 ? '<span class="k">ここできっぷを買う</span>' : i === last ? '<span class="k">ここではじめて改札を出る</span>' : s[2] ? '<span class="k">折り返し可</span>' : '<span>乗換</span>'}</div></div>`;
     if (s[2]) h += `<div class="it-r l tb"><div class="it-km"></div><div class="it-rail">${i < last ? `<i style="background:${r.legs[i][3]}"></i>` : ''}</div><div class="it-ln"><span class="t">${esc(s[2])}</span></div></div>`;
     if (i < last) { const l = r.legs[i], w = l[5] && l[5].warn, tph = l[5] && l[5].tph;
-      h += `<div class="it-r l${w ? ' w' : ''}"><div class="it-km"></div><div class="it-rail"><i style="background:${l[3]}"></i></div><div class="it-ln"><span><span><strong>${esc(l[5] && l[5].disp || l[0])}</strong>　${esc(l[1])}</span><span class="m">${durTxt(l[2])}${tph ? '・毎時' + tph + '本' : ''}</span></span>${w ? `<span class="w">${esc(w)}</span>` : ''}${legTags(r, i)}</div></div>`; }
+      h += `<div class="it-r l${w ? ' w' : ''}"><div class="it-km"></div><div class="it-rail"><i style="background:${l[3]}"></i></div><div class="it-ln"><span><span><strong>${esc(l[5] && l[5].disp || l[0])}</strong>　${esc(l[1])}</span><span class="m">${durTxt(l[2])}${tph ? '・' + E.tphTxt(tph) : ''}</span></span>${w ? `<span class="w">${esc(w)}</span>` : ''}${legTags(r, i)}</div></div>`; }
   });
   return `<section aria-label="旅程" class="itin">${h}</section>`;
 }
 // グリーン車・特急: 全部の区間で使うわけではないので、使う区間を選ぶ(券売機モードと同じ)。選んだ区間だけ、脚の下に色つきの札を出し、料金を合計する
 const exSel = {}; // ルートid → 選んだ区間のキー
-const exSecs = (r) => (E.expOptions(r) || []).map((e) => { const sh = r.stopHop, lg = []; for (let k = 0; k < sh.length - 1; k++) if (sh[k] < e.j && sh[k + 1] > e.i) lg.push(k); return Object.assign({ lg, fee: E.expFee(e.km, false), car: E.expFee(e.km, true) }, e); });
+const exSecs = (r) => (E.expOptions(r) || []).map((e) => { const sh = r.stopHop, lg = []; for (let k = 0; k < sh.length - 1; k++) if (sh[k] < e.j && sh[k + 1] > e.i) lg.push(k); return Object.assign({ lg }, e); });
 // 選べる区間の一覧: グリーン券(続けて乗る分は1枚) と 特急券
 const exItems = (r) => {
-  const g = [], gs = []; r.legs.forEach((_, i) => { const j = grStart(r, i); if (j >= 0) gs.push([i, j - 1]); });
-  gs.forEach(([a, b]) => { const km = Math.round(Math.abs(r.stops[b + 1][1] - r.stops[a][1]) * 10) / 10, ln = r.legs.slice(a, b + 1).map((l) => l[5] && l[5].disp || l[0]).filter((n, i, v) => v.indexOf(n) === i).join('・');
+  const g = [], gs = E.greenUnits(r).map((u) => [u.i, u.j, u.km]);
+  gs.forEach(([a, b, km]) => { const ln = r.legs.slice(a, b + 1).map((l) => l[5] && l[5].disp || l[0]).filter((n, i, v) => v.indexOf(n) === i).join('・');
     g.push({ k: 'g' + a + '-' + b, kind: 'g', a: r.stops[a][0], b: r.stops[b + 1][0], km, name: ln + 'のグリーン車', sub: b > a ? '続けて乗るので1枚' : '', fee: E.greenFee(km, true), alt: '紙・車内 ' + yenS(E.greenFee(km, false)), altL: 'Suica', lg: Array.from({ length: b - a + 1 }, (_, x) => a + x), c: '#1F8F3A' }); });
-  exSecs(r).forEach((e) => g.push({ k: 'x' + e.id + '-' + e.i + '-' + e.j, kind: 'e', a: e.a, b: e.b, km: e.km, name: e.n, sub: '', fee: e.fee, alt: '車内 ' + yenS(e.car), altL: '事前', lg: e.lg, c: e.c }));
+  exSecs(r).forEach((e) => g.push({ k: 'x' + e.id + '-' + e.i + '-' + e.j, kind: 'e', a: e.a, b: e.b, km: e.km, name: e.n, sub: '', fee: e.fee, alt: e.car ? '車内 ' + yenS(e.car) : e.gf ? 'グリーン料金こみ・通常期' : e.k === 'B' ? '指定席・通常期' : '指定席', altL: '事前', lg: e.lg, c: e.c }));
   return g; };
 const yenS = (n) => n.toLocaleString() + '円';
 const exOn = (r) => exItems(r).filter((x) => (exSel[r.id] || {})[x.k]);
@@ -563,25 +565,20 @@ function exHtml(r) { if (!cond.exp) return '';
   const row = (x) => `<li><button type="button" class="xr ${x.kind}${sel[x.k] ? ' on' : ''}" style="--tc:${x.c}" data-act="exTog" data-id="${esc(r.id)}" data-k="${esc(x.k)}" aria-pressed="${!!sel[x.k]}"><span class="xb">${x.kind === 'g' ? 'G' : '特急'}</span><span class="xm"><strong>${esc(x.a)} ⇒ ${esc(x.b)}</strong><small>${esc(x.name)}　${x.km}km${x.sub ? '　' + esc(x.sub) : ''}</small></span><span class="xp"><b>${yenS(x.fee)}</b><small>${x.altL}　${x.alt}</small></span><span class="xk" aria-hidden="true">${sel[x.k] ? '✓' : ''}</span></button></li>`;
   const tot = on.reduce((t, x) => t + x.fee, 0), fare = rtk(r).fare;
   return `<section aria-label="グリーン券・特急券" class="xc"><h2 class="sec-h" style="margin:0 0 4px">グリーン車・特急を使う区間</h2><p class="note" style="margin:0 0 8px">使う区間を押して選びます(選ばなければ使いません)</p>${it.length ? `<ul>${it.map(row).join('')}</ul>` : '<p class="note" style="margin:0">このルートに、グリーン車と特急はありません</p>'}
-${it.length ? `<div class="xt"><span>運賃 ${yenS(fare)}</span><span>＋ 選んだ料金 ${on.length ? yenS(tot) : '0円'}</span><strong>合計 ${yenS(fare + tot)}</strong></div>` : ''}<p class="note" style="margin:8px 0 0">グリーン車は自由席で、料金はSuica(紙・車内は高め)。特急は首都圏の特急料金の事前料金で、座席未指定の特急券も同額。こどもは特急が半額、グリーンは大人と同額。停車駅は目安で、列車によって停まらない駅があります。特急のグリーン車は未対応</p></section>`; }
-// グリーン車: 改札を出ずに続けて乗るグリーン車は1枚で通し(中央線快速はほかの線と通しにできない)。
-// leg i がグリーン券の始まりなら、その券の終わりの駅の番号を返す。始まりでなければ -1
-const grStart = (r, i) => { const g = (k) => k >= 0 && k < r.legs.length && E.hasGreen(r.legs[k][0]), cu = (k) => r.legs[k][0] === '中央線快速';
-  if (!g(i) || (g(i - 1) && !cu(i) && !cu(i - 1))) return -1;
-  let j = i; while (g(j + 1) && !cu(j) && !cu(j + 1)) j++; return j + 1; };
+${it.length ? `<div class="xt"><span>運賃 ${yenS(fare)}</span><span>＋ 選んだ料金 ${on.length ? yenS(tot) : '0円'}</span><strong>合計 ${yenS(fare + tot)}</strong></div>` : ''}<p class="note" style="margin:8px 0 0">グリーン車の料金はSuicaの額。特急は事前料金で、座席未指定の特急券も同じ額。こどもは特急が半額、グリーン車はおとなと同じ額</p></section>`; }
 const ttLink = (r) => `<a class="tt" target="_blank" rel="noopener" href="https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(r.stops[0][0])}&to=${encodeURIComponent(r.stops[1][0])}">発車時刻を乗換案内でしらべる<span>›</span></a>`;
 const isSaved = (id) => saved.some((s) => s.id === id);
 // ルートの調整: 乗換駅を通らない・路線に乗らない・寄りたい駅を足す。条件(詳細条件と同じ noSt/noLine/mustSt)に足して、いまのルートにいちばん近いルートをさがしなおす
 // ルートの画面のいちばん上に出す、すぐ使える調整
 const mkOdd = (r) => !!r.mk && !E.buildRoute(r.from, r.to, r.pcs.map((p) => p.slice(0, 3))); // 末期モードで、ふつうの大回りにならないルート
-const okLine = (r, ic) => r.gray ? `<p class="okline mkl">グレー：途中で通った${esc(r.to)}で最後に降りる「6の字」の形です。JRの回答が分かれていて、係員の判断しだいで認められないおそれがあります</p>` : mkOdd(r) ? `<p class="okline mkl">末期モード：同じ駅を、停まらずに2回通る(線路は別)。正規の大回り(きっぷの経路)にはならない</p>` : `<p class="okline">${ic}ルール上、成立しています</p>`;
+const okLine = (r, ic) => r.gray ? `<p class="okline mkl">グレー：途中で通った${esc(r.to)}で最後に降りる「6の字」です。${esc(r.to)}を2回通るので、「重複しない」という決まりに合いません。紙のきっぷだけです</p>` : mkOdd(r) ? `<p class="okline mkl">末期モード：同じ駅を、停まらずに2回通る(線路は別)。正規の大回り(きっぷの経路)にはならない</p>` : `<p class="okline">${ic}ルール上、成立しています</p>`;
 function adjQuick(r) {
   const q = (act, t, on) => `<button type="button" class="qa${on ? ' on' : ''}" data-act="${act}" data-id="${esc(r.id)}"${on != null ? ` aria-pressed="${!!on}"` : ''}>${t}</button>`;
   return `<div class="adj adjq" role="group" aria-label="すぐ調整"><div class="row">${q('adjFast', '⚡ 速い列車を優先', cond.fast)}${xfers(r) > 0 ? q('adjFewer', '乗換を減らす') : ''}${q('adjLonger', 'もっと長く')}${q('adjShorter', 'もっと短く')}${r.mk ? '' : q('mkFrom', '✎ 路線図で手直し')}</div></div>`;
 }
 const onceOf = (r) => (ui.once && r && ui.once.id === r.id ? ui.once.lines : []);
 function adjHtml(r) {
-  const mid = r.stops.slice(1, -1).map((s) => s[0]).filter((n, i, a) => a.indexOf(n) === i), lines = r.legs.map((l) => l[0]).filter((n, i, a) => a.indexOf(n) === i);
+  const mid = r.stops.slice(1, -1).map((s) => s[0]).filter((n, i, a) => a.indexOf(n) === i), lines = r.lines;
   const b = (k, v, t) => `<button type="button" data-adj="${k}" data-v="${esc(v)}">${esc(t)}</button>`;
   const once = onceOf(r);
   const cur = [].concat(cond.mustSt.map((n) => ['mustSt', n, n + 'を通る']), cond.noSt.map((n) => ['noSt', n, n + 'を通らない']), cond.noLine.map((n) => ['noLine', n, n + 'に乗らない']), once.map((n) => ['noLine', n, n + 'に乗らない（この1回）', 1]));
@@ -625,7 +622,7 @@ async function routeImageBlob(r) {
   g.fillStyle = '#0E1116'; g.font = `700 76px ${F}`; g.fillText(`${tk.fare}円で ${r.km}km`, P, 270);
   g.font = `500 40px ${F}`; g.fillStyle = '#39414D'; g.fillText(`${r.from} → ${toTxt(r.from, r.to)}　${cond.ic ? 'IC' : 'きっぷ'}`, P, 340);
   const sp = E.spanMins(r, cond), a = Math.floor(sp[0] / 60), b = Math.round(sp[1] / 60), tm = b > a ? `約${a}〜${b}時間` : durTxt(sp[1]);
-  [['所要時間の目安', tm], ['乗換', `${n - 2}回`], ['きっぷの距離', `${tk.km}km`]].forEach((x, i) => { const cx = P + i * 320; g.font = `500 26px ${F}`; g.fillStyle = '#6B7482'; g.fillText(x[0], cx, 410); g.font = `700 40px ${F}`; g.fillStyle = '#0E1116'; g.fillText(x[1], cx, 462); });
+  [['所要時間', tm], ['乗換', `${n - 2}回`], ['きっぷの距離', `${tk.km}km`]].forEach((x, i) => { const cx = P + i * 320; g.font = `500 26px ${F}`; g.fillStyle = '#6B7482'; g.fillText(x[0], cx, 410); g.font = `700 40px ${F}`; g.fillStyle = '#0E1116'; g.fillText(x[1], cx, 462); });
   if (mapImg) { g.fillStyle = '#F4F6F9'; g.fillRect(P, MY, MW, MH); g.drawImage(mapImg, P, MY, MW, MH); }
   let y = TL + 40;
   for (let i = 0; i < n; i++) {
@@ -636,7 +633,7 @@ async function routeImageBlob(r) {
     g.font = `700 44px ${F}`; g.fillStyle = '#0E1116'; g.fillText(st[0], P + 150 - 14, y + 22 - (leg ? 0 : 0)); 
     g.textAlign = 'right'; g.font = `500 30px ${F}`; g.fillStyle = '#6B7482'; g.fillText(`${st[1]}km`, W - P, y + 22); g.textAlign = 'left';
     y += 150; }
-  if (r.gray) { g.fillStyle = '#FFF3D6'; g.fillRect(P, y - 40, W - 2 * P, 100); wrap('6の字(通った駅に最後に降りる形)。JRの回答が分かれています', P + 24, y + 12, W - 2 * P - 48, 36, `700 28px ${F}`, '#8A5A00'); y += 120; }
+  if (r.gray) { g.fillStyle = '#FFF3D6'; g.fillRect(P, y - 40, W - 2 * P, 100); wrap('6の字(通った駅に最後に降りる形)', P + 24, y + 12, W - 2 * P - 48, 36, `700 28px ${F}`, '#8A5A00'); y += 120; }
   g.font = `500 24px ${F}`; g.fillStyle = '#8C94A0'; g.fillText('teri-jr.github.io/Tr/oomawari', P, H - 40);
   return new Promise((res) => cv.toBlob((bl) => res(bl), 'image/png'));
 }
@@ -654,7 +651,7 @@ V.cond = (wide) => wide ? pcHeader('s') + `<main class="pc-cond"><div class="lef
 V.search = () => { const rs = sorted(searchRoutes(cond));
   return `<div class="scr"><header class="hd"><a href="#/" class="back">‹ 条件</a><a href="#/saved" class="hl">保存したルート</a></header><div style="margin:4px 24px 0">${sumHtml(false)}</div>
 ${partNote(cond, 'margin:12px 24px 0')}<section aria-label="ルート一覧" class="grow" style="margin:22px 24px 0;display:flex;flex-direction:column">${listHtml(rs, null, 'h1')}</section>
-<p class="note" style="padding:14px 24px 22px;font-size:11px">営業キロ・所要時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p></div>`; };
+</div>`; };
 
 const savB = (r) => `<button type="button" class="sq" data-act="save" data-id="${esc(r.id)}" aria-label="保存" aria-pressed="${isSaved(r.id)}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>`;
 const rodeB = (r) => `<button type="button" class="tt rode" data-act="rode" data-id="${esc(r.id)}" aria-pressed="${ridden.includes(r.id)}">${ridden.includes(r.id) ? '✓ このルートに乗った' : 'このルートに乗った'}<span>${ridden.includes(r.id) ? '取り消す' : '記録する'}</span></button>`;
@@ -664,19 +661,18 @@ V.route = (r) => { const rs = sorted(searchRoutes(cond)), i = rs.findIndex((x) =
 <button type="button" class="icon-b" data-act="share" data-id="${esc(r.id)}" aria-label="共有"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button></header>
 <section aria-label="概要" style="padding:6px 24px 0;display:flex;flex-direction:column;gap:4px">${okLine(r, CHECK(16))}<h1 class="rt-h1">${rtk(r).fare}円で、${esc(r.title)}</h1>
 <p class="rt-km"><b>${r.km}</b><i>km</i><small>きっぷの距離の${Math.round(r.km / rtk(r).km)}倍</small></p><p class="rt-meta">${spanTxt(r, cond)}　・　乗換${xfers(r)}回　・　列車${r.legs.length}本</p></section><div style="margin:12px 24px 0">${adjQuick(r)}</div>
-<section aria-label="経路図" style="padding:10px 24px 0">${rmapHtml(r, false)}<p class="note" style="margin:8px 0 0">きっぷの経由（マルス券の印字の目安）：${esc(E.keiyu(r).join('・'))}</p></section><div class="grow" style="margin:18px 24px 0">${itinHtml(r)}</div>${cond.exp ? `<div style="margin:18px 24px 0">${exHtml(r)}</div>` : ''}
+<section aria-label="経路図" style="padding:10px 24px 0">${rmapHtml(r, false)}<p class="note" style="margin:8px 0 0">きっぷの経由：${esc(E.keiyu(r).join('・'))}</p></section><div class="grow" style="margin:18px 24px 0">${itinHtml(r)}</div>${cond.exp ? `<div style="margin:18px 24px 0">${exHtml(r)}</div>` : ''}
 <div style="margin:22px 24px 0">${adjHtml(r)}</div>
-<div style="margin:12px 24px 0">${ttLink(r)}${rodeB(r)}</div>${ovHtml(r, 'padding:14px 24px 0')}<p class="note" style="padding:14px 24px 0">時刻は載せていません。所要時間は目安です。${cond.ic ? 'ICカードは長時間の乗車で改札が閉まることがあります。止められたら有人改札で説明してください。' : '紙のきっぷで。ICカードは長時間の乗車で改札が閉まることがあります。'}</p>
-<div class="foot" style="display:flex;gap:10px">${savB(r)}<a href="#/ride" data-act="go" data-id="${esc(r.id)}" class="cta" style="flex-grow:1;width:auto">このルートで出発する</a></div></div>`; };
+<div style="margin:12px 24px 0">${ttLink(r)}${rodeB(r)}</div>${ovHtml(r, 'padding:14px 24px 0')}<div class="foot" style="display:flex;gap:10px">${savB(r)}<a href="#/ride" data-act="go" data-id="${esc(r.id)}" class="cta" style="flex-grow:1;width:auto">このルートで出発する</a></div></div>`; };
 
 // タブレット・PC: 左に一覧、中央にルート、(幅があれば)右に旅程
 V.result = (r, w3) => { const rs = sorted(searchRoutes(cond));
-  const it = r ? `<h2 class="sec-h">旅程</h2>${itinHtml(r)}<div style="margin-top:12px">${ttLink(r)}</div>${rodeB(r)}${ovHtml(r, 'margin-top:12px')}<p class="note" style="margin-top:12px">時刻は載せていません。所要時間は目安です。</p>` : '';
+  const it = r ? `<h2 class="sec-h">旅程</h2>${itinHtml(r)}<div style="margin-top:12px">${ttLink(r)}</div>${rodeB(r)}${ovHtml(r, 'margin-top:12px')}` : '';
   return pcHeader('s') + `<div class="res"><aside class="ls"><a href="#/" class="back">‹ 条件を変更</a>${sumHtml(true)}${partNote(cond, 'margin-top:12px')}<div style="margin-top:18px">${listHtml(rs, r && r.id, 'h2')}</div>
-<p class="note" style="margin-top:auto;padding-top:24px;font-size:11px">営業キロ・所要時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p></aside>
+</aside>
 <main class="mn">${r ? `${okLine(r, '✓ ')}<h1 class="rt-h1">${rtk(r).fare}円で、${esc(r.title)}</h1>
-<div class="stats"><div><small>距離・きっぷの${Math.round(r.km / rtk(r).km)}倍</small><span><b>${r.km}</b><i>km</i></span></div><div><small>所要時間の目安</small><span><b>${spanTxt(r, cond).replace(/時間.*/, '')}</b><i>${spanTxt(r, cond).replace(/^[^時]*/, '')}</i></span></div><div><small>乗換</small><span><b>${xfers(r)}</b><i>回</i></span></div><div><small>運賃</small><span><b>${rtk(r).fare}</b><i>円</i></span></div></div>
-<div style="margin:14px 0 4px">${adjQuick(r)}</div>${rmapHtml(r, true)}<p class="note" style="margin:8px 0 0">きっぷの経由（マルス券の印字の目安）：${esc(E.keiyu(r).join('・'))}</p><div class="acts"><button type="button" data-act="save" data-id="${esc(r.id)}" aria-pressed="${isSaved(r.id)}">${isSaved(r.id) ? '保存済み' : '保存'}</button><button type="button" data-act="share" data-id="${esc(r.id)}">共有</button><a href="#/ride" data-act="go" data-id="${esc(r.id)}">このルートで出発する</a></div><div style="margin-top:28px">${adjHtml(r)}</div>${w3 ? '' : `<div style="margin-top:32px;display:flex;flex-direction:column">${it}</div>`}` : '<p class="empty">左の条件を変えて、ルートをさがしてください。</p>'}</main>
+<div class="stats"><div><small>距離・きっぷの${Math.round(r.km / rtk(r).km)}倍</small><span><b>${r.km}</b><i>km</i></span></div><div><small>所要時間</small><span><b>${spanTxt(r, cond).replace(/時間.*/, '')}</b><i>${spanTxt(r, cond).replace(/^[^時]*/, '')}</i></span></div><div><small>乗換</small><span><b>${xfers(r)}</b><i>回</i></span></div><div><small>運賃</small><span><b>${rtk(r).fare}</b><i>円</i></span></div></div>
+<div style="margin:14px 0 4px">${adjQuick(r)}</div>${rmapHtml(r, true)}<p class="note" style="margin:8px 0 0">きっぷの経由：${esc(E.keiyu(r).join('・'))}</p><div class="acts"><button type="button" data-act="save" data-id="${esc(r.id)}" aria-pressed="${isSaved(r.id)}">${isSaved(r.id) ? '保存済み' : '保存'}</button><button type="button" data-act="share" data-id="${esc(r.id)}">共有</button><a href="#/ride" data-act="go" data-id="${esc(r.id)}">このルートで出発する</a></div><div style="margin-top:28px">${adjHtml(r)}</div>${w3 ? '' : `<div style="margin-top:32px;display:flex;flex-direction:column">${it}</div>`}` : '<p class="empty">左の条件を変えて、ルートをさがしてください。</p>'}</main>
 ${w3 && r ? `<aside class="rs">${it}</aside>` : ''}</div>`; };
 
 const qBox = (ph) => `<label for="q" class="vh">駅名でさがす</label><input id="q" class="q" type="text" placeholder="${ph}" autocomplete="off" value="${esc(ui.q)}">`;
@@ -689,7 +685,7 @@ V.station = () => { const q = ui.q.trim(), hit = qHit(q), from = cond.from;
   return `<div class="scr"><div class="col"><header class="hd"><a href="#/" class="back">‹ もどる</a><a href="#/from" class="hl">出発駅を変える</a></header>
 <section style="padding:4px 24px 0;display:flex;flex-direction:column;gap:12px"><h1 class="pg-h1">${esc(from)}から、<br>どこまでのきっぷを買う？</h1>${qBox('駅名・よみがなでさがす')}</section>
 <section aria-label="近い駅" id="stl" class="grow" style="margin:22px 24px 0;display:flex;flex-direction:column">${lp ? `<h2 class="sh2" style="padding-bottom:8px">同じ駅にもどる</h2>${row(from, lp.km, lp.fare, '一周のきっぷを買う', cond.ic ? 'ICカードでは一周できません(紙のきっぷだけ)' : '')}` : ''}${fg.map((g, i) => `<h2 class="sh2" style="margin-top:${i || lp ? 22 : 0}px;padding-bottom:8px">${i === 0 && g.f === E.data.fares[cond.ic ? 'ic' : 'paper'][0][1] ? '初乗りで行ける駅' : g.f + '円で行ける駅'}<small style="font-weight:400;margin-left:8px">${g.l.length}駅</small></h2>${g.l.map((d) => row(d.n, d.km, d.fare)).join('')}`).join('')}${a.length + b.length || lp ? '' : `<p class="empty">${q ? 'その名前の駅は見つかりませんでした。' : 'この駅からは、運賃を出せる到着駅がありません。'}</p>`}</section>
-<p class="note" style="padding:16px 24px 24px">きっぷは、出発駅から到着駅までのいちばん安い道のりの分だけ買います(2026年3月改定後の運賃。地方交通線をまたぐときは目安)。</p></div></div>`; };
+<p class="note" style="padding:16px 24px 24px">きっぷは、出発駅から到着駅までのいちばん安い道のりの分だけ買います。</p></div></div>`; };
 
 // 自分でルートを作る: 分岐駅を1つずつえらんでつなぐ。行けない区間は理由つきで押せない。運賃のわかる駅に来たら「ここで降りる」
 function mkState() { if (!ui.mk || ui.mk.from !== cond.from) ui.mk = { from: cond.from, pcs: [] }; return ui.mk; }
@@ -753,7 +749,7 @@ V.detail = () => { const sw = (k, label) => `<button type="button" class="sw" ro
 <h2 class="h2r">長さ</h2><div role="group" aria-label="乗る距離" class="seg big" style="margin-top:10px">${LENS.map((l, i) => `<button type="button" data-len="${i}" aria-pressed="${cond.len === i}">${l}</button>`).join('')}</div>
 <h2 class="h2r">乗換</h2>
 <div class="opt"><span><span>乗換の回数</span></span>${stp('xfer', '乗換の回数', '回まで')}</div>
-<div class="opt"><span><span>乗換1回の見込み</span><small>所要時間の目安に足します</small></span>${stp('xmin', '乗換1回の見込み', '分')}</div>
+<div class="opt"><span><span>乗換1回の見込み</span><small>所要時間に足します</small></span>${stp('xmin', '乗換1回の見込み', '分')}</div>
 <div class="opt last"><span><span>食事の休憩を1回入れる</span><small>30分。大きい駅の乗換にあてます</small></span>${sw('meal', '食事の休憩を1回入れる')}</div>
 <h2 class="h2r">列車</h2>
 <div class="opt" style="min-height:56px"><span><span>特急・グリーン車を使う</span><small>別料金がかかります</small></span>${sw('exp', '特急・グリーン車を使う')}</div>
@@ -768,7 +764,7 @@ V.detail = () => { const sw = (k, label) => `<button type="button" class="sw" ro
 <h2 class="h2r">結果の件数</h2>
 <div class="opt last"><span><span>出すルートの数</span><small>多いほど、似たルートも出ます（少し時間がかかります）</small></span>${stp('keep', '出すルートの数', '件まで')}</div>
 <h2 class="h2r">グレーなルート</h2>
-<div class="opt last" style="padding:8px 0"><span><span>グレーなルートも全部出す</span><small class="w">「6の字」など、係員の判断が分かれる経路です。不正乗車とみなされるおそれがあります。</small></span>${sw('gray', 'グレーなルートも全部出す')}</div>
+<div class="opt last" style="padding:8px 0"><span><span>グレーなルートも全部出す</span><small class="w">途中で通った駅で最後に降りる「6の字」です。「重複しない」という決まりに合いません。紙のきっぷだけです。</small></span>${sw('gray', 'グレーなルートも全部出す')}</div>
 <p class="note">出したルートには「グレー」の印が付きます。</p>
 <h2 class="h2r">末期モード</h2>
 <div class="opt last" style="padding:8px 0"><span><span>線路がかぶらなければよい</span><small class="w">列車が停まらずに通りすぎる駅は数えない(停まる駅は1回だけ)。同じ線路は2回通らない。東海道線で品川→横須賀線で横浜、湘南新宿ラインの細かいルートなどが出ます。正規の大回りのきまりからは外れます。</small></span>${sw('mk', '末期モード')}</div></section><div class="foot" style="padding-top:20px">${cta()}</div></div></div>`; };
@@ -820,9 +816,8 @@ V.show = () => { const r = (ride && routeById(ride.id)) || searchRoutes(cond)[0]
 
 V.guide = () => `<div class="scr"><div class="col guide"><header class="hd"><a href="#/" class="back">‹ さがす</a></header><section class="grow" style="margin:4px 24px 24px;display:flex;flex-direction:column">
 <h1 class="pg-h1" style="line-height:1.5">使い方</h1><p>大回り乗車は、東京近郊区間の中なら、きっぷの区間をどんな経路で乗ってもよいという決まりを使って、いちばん安いきっぷで遠回りを楽しむ乗り方です。</p>
-<h2 class="h2r">守ること</h2><ul><li>すべて東京近郊区間の中を通る</li><li>同じ駅を2度通らない</li><li>途中で改札を出ない</li><li>紙のきっぷで乗る(ICカードは長時間の乗車で改札が閉まることがあります)</li></ul>
+<h2 class="h2r">守ること</h2><ul><li>すべて東京近郊区間の中を通る</li><li>同じ駅を2度通らない</li><li>途中で改札を出ない</li><li>その日のうちに乗りおわる</li></ul>
 <h2 class="h2r">このアプリでできること</h2><ul><li>使える時間と行きたい方面から、回れるルートをさがす</li><li>ルートを保存して、電波のない区間でも開く</li><li>乗っているあいだ、次の乗換までの距離を見る</li><li>係員の方に、経路と決まりを見せる</li></ul>
-<p class="note" style="margin-top:16px">関東の輪になっている路線と、神奈川の行き止まりの路線(横須賀線 大船〜久里浜、東海道線 茅ケ崎〜熱海、鶴見線 鶴見〜扇町・海芝浦・大川)から探します。ほかの行き止まりの路線はまだです。営業キロ・所要時間・本数は手入力の目安です。発車時刻は当日の時刻表で確認してください。</p>
 <p class="note" style="margin-top:8px"><a href="kiosk.html" style="text-decoration:underline">券売機モード</a>　v${APP_VERSION}</p></section></div></div>`;
 
 /* ===== 画面の切りかえ ===== */
@@ -891,7 +886,7 @@ app.addEventListener('click', (e) => {
   if (d.ic) { setCond({ ic: d.ic === '1' }); return render(); } // 一周をえらんでいてICにしたら、fixCond がいちばん近い駅に直す
   if (d.prev) { setCond({ prev: +d.prev }); return render(); }
   if (d.stp) { const lim = d.stp === 'xfer' ? [0, 20, 1] : d.stp === 'keep' ? [8, 64, 8] : [0, 60, 5]; setCond({ [d.stp]: Math.max(lim[0], Math.min(lim[1], cond[d.stp] + +d.d * lim[2])) }); return render(); }
-  if (d.sw) { setCond(d.sw === 'gray' && !cond.gray ? { gray: true, ic: false } : { [d.sw]: !cond[d.sw] }); if (d.sw === 'exp' && cond.exp) toast('ルートの画面に、グリーン車と特急の区間・料金の目安を出します(所要時間は普通列車の目安のまま)'); if (d.sw === 'gray' && cond.gray) toast('グレーなルート(6の字)も出します。紙のきっぷだけで、係員の判断で認められないおそれがあります'); return render(); }
+  if (d.sw) { setCond(d.sw === 'gray' && !cond.gray ? { gray: true, ic: false } : { [d.sw]: !cond[d.sw] }); if (d.sw === 'exp' && cond.exp) toast('ルートの画面に、グリーン車と特急の区間・料金を出します'); if (d.sw === 'gray' && cond.gray) toast('グレーなルート(6の字)も出します。紙のきっぷだけです'); return render(); }
   if (d.rm) { setCond({ [d.rm]: cond[d.rm].filter((x) => x !== d.v) }); return render(); }
   if (d.add) { const k = d.add, line = k === 'mustLine' || k === 'noLine', seen = new Set(), opts = [];
     (line ? E.lineOpts : E.nodes.map((n) => ({ n }))).forEach((o) => { if (!seen.has(o.n) && !cond[k].includes(o.n) && o.n !== cond.from && o.n !== cond.to) { seen.add(o.n); opts.push(o); } });
