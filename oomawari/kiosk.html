@@ -12,7 +12,7 @@
 /* 券売機モードの見た目(動きは kiosk.js)。
    機械は「画面まわり(#top)」と「お金ときっぷの口(#pan)」の2つでできていて、kiosk.js の fit() が端末に合わせて置く。
    タブレット・PC: 画面は 1280×1024。選ぶあいだは画面に寄り、支払いになると少し引いて口まで見える。
-   スマホのたて: body.cp。画面は幅756で、高さは端末に合わせてのびる。ふだんは画面だけ、支払いのとき下に口が出る */
+   スマホ: 同じ機械をそのまま縮めて使う。たてに持っているときは機械ごと横に倒す(body.turned) */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{position:fixed;inset:0;margin:0;overflow:hidden;background:#0E4A24;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:radial-gradient(120% 90% at 50% 20%,#1F7A3C,#0E4A24 75%);font-family:'BIZ UDPGothic','Hiragino Sans','Noto Sans JP',sans-serif;line-height:1.35;color:#111}
@@ -37,13 +37,10 @@ body.now #top,body.now #pan{transition:none}
 #sa{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #pan{width:1620px;height:780px}
 #pan>svg{position:absolute;inset:0;width:100%;height:100%}
-.cp #top{width:780px;height:auto;border-radius:0;box-shadow:none;background:#7F97AD}
-.cp #frame{position:relative;left:auto;top:auto;width:780px;height:auto;padding:10px 12px;border-radius:0;box-shadow:none}
-.cp #scr{position:relative;left:auto;top:auto;width:756px;height:auto}
-.cp #seal,.cp .pb,.cp #oval,.cp #chg{display:none}
 /* 画面に寄っていて両わきが切れるとき(iPad のたて)は、わきの札とボタンを消す */
 #seal,#oval,#chg,.pb{transition:opacity .4s}body.cut #seal,body.cut #oval,body.cut #chg,body.cut .pb{opacity:0;pointer-events:none}
-#turn{position:fixed;right:10px;top:50%;width:104px;transform:translateY(-50%);color:#DCEBDF;font-size:12.5px;line-height:1.6;text-align:center;display:none}body.low #turn{display:block}
+#rot{position:fixed;right:calc(8px + var(--sr,0px));bottom:calc(8px + var(--sb,0px));z-index:15;display:none;padding:7px 9px;border:1px solid rgba(255,255,255,.45);border-radius:12px;background:rgba(0,0,0,.45);color:#E6EFE8;font:inherit;font-size:12.5px;line-height:1.35}
+body.turned{inset:auto;left:0;top:0;transform-origin:0 0}
 
 /* ===== 画面の色。白黒表示は、ここの色を入れかえるだけ ===== */
 #scr{--bg:#E6E5EA;--ink:#111;--panel:#F4F4F6;--line:#55555A;--sub:#55555A;--foot:#B5B4BA;--cell:#3B3B3B;--cellt:#FFF;--box:#fff;--red:#B4281A;--ok:#0A6A0A;--hl:#FFF27A;--rail:#222;--map:#C3CDD4}
@@ -59,7 +56,6 @@ body.now #top,body.now #pan{transition:none}
 .bd{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .sc{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;min-height:0}
 #foot{position:absolute;left:0;right:0;bottom:0;height:94px;background:var(--foot);color:#111;z-index:5}
-.cp #foot .o{left:140px;width:170px}.cp #foot .m{left:326px;margin:0;width:158px}
 .mono #foot{border-top:3px solid #fff;color:#fff}
 #foot .x{position:absolute;left:16px;bottom:10px;width:112px;height:112px;border-radius:50%;border:4px solid #1A1A1A;background:radial-gradient(circle at 50% 35%,#F4604F,#D8281A 48%,#A8120A);color:#fff;font-size:34px}
 #foot .o{position:absolute;left:150px;top:13px;width:178px;height:68px;font-size:24px}
@@ -111,13 +107,6 @@ body.now #top,body.now #pan{transition:none}
 .big.se hr{width:100%}.big.se .l2{padding-left:92px;font-size:36px}
 .band{grid-column:1/-1;align-self:end;height:52px;padding:0 24px;border-radius:26px;background:#AFCFD5;font-size:27px;font-weight:700;display:flex;align-items:center}
 .mono .band{background:#000;border:3px solid #fff}
-.cp .mn{padding:18px 22px 40px;gap:14px;grid-template-rows:minmax(0,1.05fr) minmax(0,1.7fr) minmax(0,1.05fr) minmax(0,1fr)}
-.cp .mn.b2{grid-template-rows:200px 48px 150px 48px 150px;align-content:start;gap:20px 14px;padding-top:26px}.cp .mn.b2 .big~.band~.band~.w{grid-column:span 2}
-.cp .mn .w strong{font-size:29px}.cp .mn .w small{font-size:21px}.cp .mn .sh{gap:8px;padding:0 6px}.cp .mn .sh strong{font-size:25px}.cp .mn .sh svg{width:42px}
-.cp .big strong{font-size:58px}.cp .big span{font-size:29px}
-.cp .big.se{padding:0 26px}.cp .big.se .l1{font-size:50px;gap:16px}.cp .big.se .l1 em{font-size:32px}.cp .big.se .l2{font-size:27px;padding-left:0}
-.cp .hd{height:124px;font-size:34px;letter-spacing:-.01em;padding:12px 20px 0}.cp .hd.t{height:84px;font-size:24px;padding:0 22px}
-.cp .hd .s2{font-size:.7em!important}.cp .hd .chip{width:112px;height:74px;font-size:17px}.cp .nt{padding:8px 20px 0}
 
 /* ===== 区間・日時・人数 ===== */
 .fm{flex:1;padding:14px 64px 20px;display:flex;flex-direction:column;gap:10px}
@@ -138,8 +127,6 @@ body.now #top,body.now #pan{transition:none}
 .nx i{width:0;height:0;border:13px solid transparent;border-left:20px solid #0A7A0A;border-right:0}
 .mono .nx i{border-left-color:#fff}
 .nx .g{width:204px;height:80px;font-size:37px}
-.cp .fm{padding:10px 16px 26px}.cp .fr{min-height:104px}.cp .fr>span:first-child{width:112px;font-size:25px;padding-left:8px}.cp .fr>div{padding-left:14px;font-size:30px;gap:2px 16px}.cp .fr>div.un{font-size:27px}.cp .fr>em{width:128px}.cp .fr button{width:108px;font-size:27px}
-.cp .nx .g{width:220px;height:92px}
 
 /* ===== 乗車日・人数・駅 ===== */
 .dy{flex:1;display:grid;align-content:center;justify-content:center;grid-template-columns:repeat(2,212px) repeat(5,116px);gap:18px 16px;align-items:center;padding-bottom:60px}
@@ -148,8 +135,6 @@ body.now #top,body.now #pan{transition:none}
 .dy .lt{grid-column:5/-1;height:76px;font-size:27px;font-weight:400;margin-top:14px}
 .cal{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:12px;align-content:center;padding:20px 90px 50px}
 .cal span{text-align:center;font-size:26px}.cal .b{height:104px;font-size:30px;font-weight:700;line-height:1.15}.cal .b small{display:block;font-size:18px;font-weight:400}
-.cp .dy{grid-template-columns:repeat(10,64px);gap:20px 8px}.cp .dy .d{grid-column:span 5;height:210px}.cp .dy .b{grid-column:span 2;height:140px}.cp .dy .lt{grid-column:5/-1;height:90px}
-.cp .cal{padding:20px;gap:10px}
 .pl{flex:1;display:grid;grid-template-columns:repeat(3,298px);grid-template-rows:repeat(3,minmax(0,168px)) 70px;gap:18px 22px;justify-content:center;align-content:center;padding:14px 0 24px}
 .pl .b{position:relative;font-weight:700;overflow:hidden}
 .pl .b p{position:absolute;left:0;right:0;top:12px;font-size:35px;white-space:pre}.pl .b p.mx{right:20px;left:auto;text-align:left;font-size:27px;line-height:1.3}
@@ -157,14 +142,12 @@ body.now #top,body.now #pan{transition:none}
 .pl u{text-decoration:none;color:#7CCBEA}.pl .k{fill:#6FB4D2}.pl .b.p u{color:#111}.pl .b.p div,.pl .b.p .k{fill:#333}.mono .pl u{color:inherit}.mono .pl .b div,.mono .pl .k{fill:currentColor}
 .pl .b.b1{grid-row:span 2}.pl .b.b1 p{top:26px;font-size:40px}.pl .b.b1 div{bottom:30px}
 .pl .ot{grid-column:3;font-size:27px;font-weight:400}
-.cp .pl{grid-template-columns:repeat(3,232px);gap:16px;grid-template-rows:repeat(3,minmax(0,210px)) 84px}.cp .pl .b p{font-size:31px}.cp .pl .b p.mx{font-size:24px;right:14px}.cp .pl .b p.mx+div{left:14px;gap:4px}
 .pk{flex:1;padding:36px 130px 34px;display:flex;flex-direction:column;gap:12px}
 .pk .cap{font-size:25px}.pk .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 26px}
 .pk .g3 .b{height:100px;font-size:36px;font-weight:700;line-height:1.15}.pk .g3 .b small{display:block;font-size:19px;font-weight:400;opacity:.85}
 .pk .sm{font-size:20px;color:var(--sub)}
 .pk .el{margin-top:auto;display:flex;align-items:center;justify-content:flex-end;gap:14px;color:var(--red);font-size:26px}.pk .el i{border:12px solid transparent;border-left:18px solid #D02010;border-right:0}.mono .pk .el i{border-left-color:#fff}
 .pk .el .b{width:266px;height:72px;font-size:29px}
-.cp .pk{padding:30px 24px 60px}.cp .pk .g3{grid-template-columns:1fr 1fr;gap:16px}.cp .pk .g3 .b{height:112px}.cp .pk .el{font-size:23px}
 
 /* ===== 駅名の入力(かな)・候補 ===== */
 .kn{flex:1;padding:16px 38px 18px;display:flex;flex-direction:column;gap:20px;min-height:0}
@@ -181,7 +164,6 @@ body.now #top,body.now #pan{transition:none}
 .mono .ky .b{background:#000}.mono .ky .t.q{opacity:.35}
 .km{flex:none;height:84px;display:flex;align-items:center;justify-content:flex-end;gap:16px;font-size:23px;line-height:1.45;text-align:right}
 .km .g{width:204px;height:80px;font-size:37px}.km i{border:13px solid transparent;border-left:20px solid #0A7A0A;border-right:0}.mono .km i{border-left-color:#fff}
-.cp .kn{padding:12px 12px 34px;gap:14px}.cp .ki{height:auto;padding:12px;flex-wrap:wrap;gap:8px 12px}.cp .ki>span{width:100%;font-size:19px;line-height:1.35}.cp .ki>span br{display:none}.cp .ky{gap:9px 8px;max-height:760px}.cp .ky .b{font-size:40px;border-radius:12px}.cp .km{font-size:21px;height:92px}
 .cd{flex:1;padding:0 60px 24px;display:flex;flex-direction:column;min-height:0}
 .cd .rd{align-self:flex-end;width:178px;height:78px;font-size:26px;background:linear-gradient(#D49A7E,#B9775A 50%,#A6634A)}
 .mono .cd .rd{background:#000}
@@ -189,7 +171,6 @@ body.now #top,body.now #pan{transition:none}
 .cg .b{font-size:46px}.cg .b.l{font-size:34px}.cg .b small{display:block;font-size:20px;opacity:.85}
 .pg{flex:none;display:flex;align-items:center;justify-content:center;gap:26px;font-size:28px;line-height:1.1;text-align:center;font-weight:700}
 .pg small{display:block;font-size:18px;font-weight:400}.pg .b{width:166px;height:72px;font-size:25px}.pg .b.off{opacity:1;background:#97969C;border-color:#5A5A5E;color:#E4E4E8}.mono .pg .b.off{background:#000;opacity:.35;color:#fff;border-color:#fff}
-.cp .cd{padding:0 18px 40px}.cp .cg{margin:18px 0 0;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,minmax(0,176px));gap:16px}
 
 /* ===== 経路 ===== */
 .rt{flex:1;min-height:0;display:flex;align-items:stretch;padding:8px 6px 0;gap:8px}
@@ -215,8 +196,6 @@ body.now #top,body.now #pan{transition:none}
 .map .n{stroke:var(--map);stroke-width:1.4;fill:none}.map .l{fill:none;stroke-width:6}.map circle{fill:#fff;stroke:#111;stroke-width:2.4}
 .mono .map .l{stroke:#fff}.mono .map circle{fill:#000;stroke:#fff}
 .map text{font-size:15px;font-weight:700;fill:var(--ink);stroke:var(--box);stroke-width:4;paint-order:stroke}
-.cp .rt{padding:8px 12px 0;flex-wrap:wrap;gap:0}.cp .cs{flex:1 0 100%;grid-template-columns:1fr;height:calc(100% - 100px)}.cp .rt>button{order:2;width:84px;height:84px;margin:8px 0}.cp .rt>.n{order:2;flex:1;align-self:center;text-align:center;font-size:27px;font-weight:700}
-.cp .ca .mp{width:300px}.cp .rm{padding:4px 18px 34px 150px;font-size:18px}.cp .rm p{display:none}.cp .rm .b{height:68px}
 /* 駅と路線の縦の並び。--h は1駅ぶんの高さ */
 .tl{--h:46px;position:relative}
 .tl div{position:relative;height:var(--h);font-size:24px;line-height:26px;font-weight:700;padding-left:34px;white-space:nowrap}
@@ -238,7 +217,6 @@ body.now #top,body.now #pan{transition:none}
 .op{flex:none;border:2px solid var(--ink);background:var(--box);min-height:112px;padding:12px 28px 12px 34px;display:flex;align-items:center;gap:20px;font-size:35px;line-height:1.25}
 .op>div{flex:1;min-width:0}.op small{display:block;font-size:21px;line-height:1.4}.op .b{flex:none;width:144px;height:68px;font-size:28px;letter-spacing:.2em;text-indent:.2em}.op .b.on{letter-spacing:0;text-indent:0;font-size:25px}
 .op .se{display:flex;gap:14px}.op .se .b{width:190px;letter-spacing:0;text-indent:0;font-size:26px}
-.cp .ch{padding:20px 16px 34px}.cp .ch .ls{padding:22px 14px;gap:20px}.cp .op{padding:14px 14px 14px 18px;font-size:30px}.cp .op .se{gap:8px}.cp .op .se .b{width:150px;font-size:22px}
 
 /* ===== 確認 ===== */
 .cf{flex:1;min-height:0;display:flex;padding:14px 20px 0 16px;gap:16px}
@@ -260,7 +238,6 @@ body.now #top,body.now #pan{transition:none}
 .gi li{font-size:20px;line-height:1.5;list-style:none}.gi ul{margin:4px 0 0;padding:0}.gi li.wn{color:var(--red)}
 .sm2{flex:none;display:flex;align-items:baseline;justify-content:flex-end;gap:12px;padding:8px 8px 0;font-size:25px}.sm2 b{font-size:50px;line-height:1.1}.sm2 small{margin-right:auto;font-size:18px;color:var(--sub)}
 .cf .nx{margin:0;padding:6px 0 12px}
-.cp .cf{flex-direction:column;padding:10px 12px 26px;gap:10px}.cp .cf .L{flex:1 1 auto;min-height:0}.cp .cf .R{flex:none}.cp .cf h2{height:62px;font-size:30px}.cp .st{margin:26px 0 0 90px;height:290px;font-size:32px}.cp .st span{top:92px}.cp .tb dd{min-height:52px}.cp .gi{min-height:0;max-height:170px}.cp .cf .jr{padding:14px 10px 6px 20px}
 
 /* ===== 支払い・発券 ===== */
 .am{border-collapse:collapse;font-size:38px}
@@ -286,9 +263,6 @@ body.now #top,body.now #pan{transition:none}
 .ad small{font-size:33px;font-weight:700}.ad strong{font-size:66px;line-height:1.15}
 .mono .ad{filter:grayscale(1) contrast(1.3)}
 .pr{flex:none;font-size:24px;text-align:right}
-.cp .am{font-size:32px}.cp .am th{width:230px;height:58px}.cp .am td{width:330px}.cp .py{padding:12px 12px 0;gap:6px}.cp .py .il{display:none}
-.cp .is{padding:12px 16px 8px;gap:12px}.cp .is .up{gap:10px}.cp .is .am{font-size:27px}.cp .is .am th{width:160px;height:52px}.cp .is .am td{width:220px;padding-right:4px;letter-spacing:.06em}.cp .rc{width:320px;font-size:20px}.cp .rc .b{width:250px;height:76px;font-size:32px}.cp .rc small{font-size:16px;margin-top:4px}.cp .rc i{margin:2px auto 4px}
-.cp .ad strong{font-size:44px}.cp .ad small{font-size:25px}.cp .is .il{display:none}
 .is .il{flex:1;min-height:0}.is .il>svg{width:100%;height:100%}
 
 /* ===== 上に重なる枠(しばらくお待ちください・選ぶ枠) ===== */
@@ -310,9 +284,6 @@ body.now #top,body.now #pan{transition:none}
 .stp{display:flex;align-items:center;gap:26px;font-size:36px;font-weight:700}.stp .b{width:112px;height:92px;font-size:50px}.stp output{width:120px;text-align:center;font-size:62px;color:var(--ok)}
 .dg p{font-size:24px;line-height:1.65}.dg .mp2{display:flex;gap:26px}.dg .mp2>div{flex:1}.dg .mp2 .map{width:600px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;font-size:27px;align-items:baseline}.kv dt{color:var(--sub);font-size:22px}.kv dd b{font-size:46px}
-.cp .wt{width:640px;height:520px;gap:50px}.cp .wt strong{font-size:44px}.cp .wt p{font-size:30px}.cp .wt div{transform:scale(.9)}
-.cp .dg{width:724px;max-height:94%}.cp .dg>div{padding:4px 22px 14px}.cp .dg>h2{font-size:32px}.cp .dg>footer{padding:12px 16px;gap:10px}.cp .dg .mp2{flex-direction:column;gap:14px}.cp .dg .mp2 .map{width:100%}
-.cp .dg .fx{gap:12px}.cp .dg .fx .b{min-width:108px;padding:0 16px}.cp .dg .fx .b.sq{width:86px}
 
 /* ===== お金ときっぷの口 ===== */
 #led{position:absolute;left:404px;top:376px;width:72px;height:46px;display:flex;align-items:center;justify-content:center;gap:5px}
@@ -334,14 +305,13 @@ body.now #top,body.now #pan{transition:none}
 #cin{position:absolute;left:286px;top:250px;width:140px;height:60px;border-radius:8px 8px 0 0;background:linear-gradient(100deg,#23A455 45%,#DDE3E0 45%);display:none}#cin.on{display:block}#cin.cr{background:linear-gradient(120deg,#39558E,#7D97CC)}
 #hint{position:absolute;left:178px;top:470px;width:276px;padding:8px 0;border-radius:24px;background:#111;color:#FFF27A;text-align:center;font-size:24px;font-weight:700;z-index:3;display:none;animation:hb 1.2s ease-in-out infinite}#hint.on{display:block}
 @keyframes hb{50%{transform:translateY(-8px)}}
-.cp #hint{font-size:30px;width:340px;left:146px;top:452px}
 /* さいふ。機械の外に出ているので、端末の px で置く */
 #wal{position:fixed;z-index:20;padding:10px 12px 12px;background:#6B4326;color:#F5E9DA;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.5),inset 0 0 0 2px #86583A,inset 0 0 0 4px #5A3620;display:none;transition:opacity .3s,translate .4s;font-size:13px}
 #wal.on{display:grid}#wal.go{opacity:0;translate:0 60px;pointer-events:none}
 #wal h2{margin:0;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;grid-column:1/-1}#wal h2 b{font-size:16px;color:#FFF27A}
 #wal.sd{right:var(--r,14px);top:50%;transform:translateY(-50%);width:216px;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 6px;justify-items:center}
 #wal.sd .bl,#wal.sd .cr{grid-column:1/-1;width:100%}
-#wal.bt{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(12,1fr);gap:8px;justify-items:center;align-items:center;max-width:620px;margin:0 auto}
+#wal.bt{left:8px;right:8px;bottom:calc(8px + var(--sb,0px));grid-template-columns:repeat(12,1fr);gap:8px;justify-items:center;align-items:center;max-width:620px;margin:0 auto}
 #wal.bt .cn{grid-column:span 3}#wal.bt .bl{grid-column:span 4;width:100%}#wal.bt .cr{grid-column:span 6;width:100%}
 #wal.mini{gap:5px 5px;padding:8px 10px}#wal.mini .bl{height:34px}#wal.mini .cr{height:34px}#wal.mini .cn{scale:.85;margin:-3px}
 #wal button:active{filter:brightness(1.15)}
@@ -367,11 +337,11 @@ body.now #top,body.now #pan{transition:none}
 .tk.rc2 .st2{right:22px;top:138px;padding:4px 5px;border:1.5px solid #222;font-size:13px;line-height:18px;letter-spacing:.22em;text-align:center;text-indent:.1em}
 /* 手に取ったきっぷ */
 #hand{position:fixed;inset:0;z-index:40;background:rgba(6,26,14,.86);display:none;flex-direction:column;color:#fff}#hand.on{display:flex;animation:fi .3s both}
-#hand .sc{flex:1;padding:calc(18px + env(safe-area-inset-top)) 16px 12px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-content:safe center}
+#hand .sc{flex:1;padding:calc(18px + var(--st,0px)) 16px 12px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-content:safe center}
 #hand .h{position:relative;width:calc(360px*var(--z));height:calc(240px*var(--z));animation:up .5s cubic-bezier(.2,.9,.3,1) both;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}#hand .h .tk{transform:scale(var(--z))}
 @keyframes up{from{transform:translateY(60vh) rotate(-14deg) scale(.6)}}
 #hand p{padding:0 18px;text-align:center;font-size:14px;line-height:1.6}
-#hand footer{flex:none;padding:12px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#hand footer{flex:none;padding:12px 16px calc(16px + var(--sb,0px));display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #hand footer>*{height:54px;padding:0 24px;font-size:18px;display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:10px;flex:0 1 auto}
 #hand footer .g{letter-spacing:.02em;text-indent:0}
 @media (prefers-reduced-motion:reduce){#top,#pan{transition:none}.lay.in,#hand .h{animation:none}}
@@ -388,13 +358,13 @@ button:focus-visible,a:focus-visible{outline:4px solid #3B8CFF;outline-offset:2p
   <div id="frame"><div id="scr"><div id="foot"></div></div></div>
 </div>
 <div id="sa"></div>
-<div id="turn">たてに持つと<br>大きく出ます</div>
+<button type="button" id="rot" aria-label="画面を回す">↻<br>画面を<br>回す</button>
 <div id="pan"></div>
 <div id="wal" role="group" aria-label="さいふ"></div>
 <div id="hand" role="dialog" aria-label="手に取ったきっぷ"></div>
-<script src="data.js?v=2.4.0"></script>
-<script src="rules.js?v=2.4.0"></script>
-<script src="engine.js?v=2.4.0"></script>
-<script src="kiosk.js?v=2.4.0"></script>
+<script src="data.js?v=2.4.1"></script>
+<script src="rules.js?v=2.4.1"></script>
+<script src="engine.js?v=2.4.1"></script>
+<script src="kiosk.js?v=2.4.1"></script>
 </body>
 </html>
