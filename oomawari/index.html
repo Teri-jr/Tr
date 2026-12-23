@@ -102,6 +102,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .sg{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:50px;border-bottom:1px solid var(--bd);font-weight:700;font-size:14px}
 .sg b{flex:none;font-weight:800}
 .note{font-size:13px;color:var(--sub);line-height:1.6}
+.pi{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:4px 0;font-size:14px;line-height:1.6}.pi dt{font-weight:800}.pi dd{margin:0}
 .warn{font-size:13px;font-weight:700;color:var(--wn);line-height:1.55}
 .h1{font-size:22px;font-weight:800;line-height:1.35}
 .h2{font-size:15px;font-weight:800;margin:26px 0 8px}
@@ -133,6 +134,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ax{grid-template-columns:46px 18px minmax(0,1fr)}.ax>div{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 14px}
 .ab{height:42px;padding:0 14px;border-radius:12px;background:var(--sf2);font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
 .ab[aria-pressed=true]{background:var(--ink);color:var(--it)}
+.abn{flex:0 0 100%;font-size:13px;font-weight:700;color:var(--sub)}
 .lk{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border-bottom:1px solid var(--bd);font-weight:700}
 .lk span{flex:1}.lk small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
 .ex{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;padding:11px 0;border-bottom:1px solid var(--bd)}
@@ -256,7 +258,7 @@ summary small{font-weight:500;color:var(--sub);font-size:13px;margin-left:auto;m
 .rgm button.yes{background:var(--ink);border-color:var(--ink);color:var(--it)}.rgm button.no{border:1px dashed var(--sub);color:var(--sub);text-decoration:line-through}
 .h3c{margin-top:16px;border-top:2px solid var(--tx)}.h3c .lk{min-height:60px;font-size:16px}
 .h4c{position:sticky;bottom:0;margin:0 -22px;padding:12px 22px;background:linear-gradient(transparent,var(--land) 12px)}
-.h4c .go{height:56px;font-size:17px}.h4c .go b{font-size:24px;font-weight:800;line-height:1}
+.h4c .go{height:56px;font-size:17px}.h4c .go b{font-size:24px;font-weight:800;line-height:1}.h4c .go small{display:block;font-size:12px;font-weight:600;line-height:1.3}
 .hm.wide #side{right:0;width:auto;bottom:auto}.hm.wide #tabs{width:384px;border:0}.hm.wide #top,.hm.wide #body,.hm.wide #detail{display:none!important}
 .wide #home{inset:62px 0 0}
 .wide .hw{max-width:1080px;padding:20px 32px 0;display:grid;grid-template-columns:clamp(300px,40vw,400px) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:0 clamp(28px,5vw,64px);min-height:100%}
@@ -296,11 +298,11 @@ summary small{font-weight:500;color:var(--sub);font-size:13px;margin-left:auto;m
 <div id="modal" hidden></div>
 <div id="show" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script>const APP_VERSION = '2.4.1'; // 変えたら changelog.json の先頭と、下の5つの ?v= も同じ番号にする</script>
-<script src="data.js?v=2.4.1"></script>
-<script src="rules.js?v=2.4.1"></script>
-<script src="engine.js?v=2.4.1"></script>
-<script src="railmap.js?v=2.4.1"></script>
-<script src="app.js?v=2.4.1"></script>
+<script>const APP_VERSION = '2.5.0'; // 変えたら changelog.json の先頭と、下の5つの ?v= も同じ番号にする</script>
+<script src="data.js?v=2.5.0"></script>
+<script src="rules.js?v=2.5.0"></script>
+<script src="engine.js?v=2.5.0"></script>
+<script src="railmap.js?v=2.5.0"></script>
+<script src="app.js?v=2.5.0"></script>
 </body>
 </html>
